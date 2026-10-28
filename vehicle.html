@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Vehicle Anatomy</title>
+
+    <link rel="icon" type="image/png" href="img/logo/logo.png">
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Import map per Three.js -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+
+<body>
+
+    <!-- =====================================================
+         HEADER
+    ====================================================== -->
+
+    <header class="header">
+
+        <a href="index.html" class="logo">
+            <img src="img/logo/logo.png" alt="VA">
+        </a>
+
+    </header>
+
+
+    <!-- =====================================================
+         HERO
+    ====================================================== -->
+
+    <section class="hero" id="home">
+
+        <div class="hero-images">
+
+            <img
+                id="heroImage1"
+                class="hero-image active"
+                src="img/01.jpg"
+                alt="Veicolo"
+            />
+
+            <img
+                id="heroImage2"
+                class="hero-image"
+                src="img/02.jpg"
+                alt="Veicolo"
+            />
+
+        </div>
+
+        <div class="hero-overlay"></div>
+
+        <div class="hero-content">
+
+            <span class="hero-small">
+                INTERACTIVE VEHICLE ANATOMY
+            </span>
+
+            <h1>
+                SCOPRI COME<br>
+                <span>FUNZIONA</span>
+            </h1>
+
+            <p>
+                Esplora un veicolo in 3D e scopri
+                i principali sistemi che ne permettono il funzionamento.
+            </p>
+
+            <a href="#explorer" class="hero-button">
+                INIZIA L'ESPLORAZIONE
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================================
+         INTRO
+    ====================================================== -->
+
+    <section class="intro" id="about">
+
+        <div class="section-label">
+            01 — INTRODUZIONE
+        </div>
+
+        <div class="intro-content">
+
+            <h2>
+                Dietro ogni auto c'è molto più di quello che si vede.
+            </h2>
+
+            <p>
+                Dietro a ogni movimento ci sono componenti, meccanismi e tecnologie con funzioni precise.
+                VA nasce per mostrare come sono organizzati e come interagiscono tra loro, partendo dalla struttura di una vettura reale.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================================
+         3D EXPLORER
+    ====================================================== -->
+
+    <section class="explorer" id="explorer">
+
+        <div class="section-label">
+            02 — ESPLORAZIONE 3D
+        </div>
+
+        <div class="explorer-header">
+
+            <div>
+                <h2>
+                    Scopri cosa c'è sotto la carrozzeria.
+                </h2>
+
+                <p>
+                    Un modello 3D ti permette di osservare la vettura e analizzarne i principali componenti.
+Scomponi l'auto, individua i diversi sistemi e approfondisci il funzionamento di ciascuno.
+                </p>
+            </div>
+
+            <div class="model-status">
+
+                <span class="status-dot"></span>
+
+                MODELLO 3D ONLINE
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             MODELLO 3D
+        ================================================== -->
+
+        <div class="model-wrapper">
+
+            <div id="threeContainer"></div>
+
+            <div class="model-hint" id="modelHint">
+
+                <div class="mouse-icon">
+                    ↻
+                </div>
+
+                <span>
+                    CLICCA SUL MODELLO
+                </span>
+
+                <small>
+                    per esplorare i componenti
+                </small>
+
+            </div>
+
+            <div class="loading" id="loading">
+
+                <div class="loader"></div>
+
+                <span>CARICAMENTO MODELLO 3D...</span>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             COMPONENTI PRINCIPALI
+        ================================================== -->
+
+        <section class="components-section" id="componentsSection">
+
+            <div class="components-header">
+
+                <div>
+
+                    <span class="section-label">
+                        03 — SISTEMI
+                    </span>
+
+                    <h2>
+                        COMPONENTI<br>
+                        PRINCIPALI
+                    </h2>
+
+                </div>
+
+                <button id="backToModel" class="back-button">
+                    ← TORNA AL MODELLO
+                </button>
+
+            </div>
+
+
+            <div class="component-grid" id="componentGrid">
+                <!--
+                    Le schede vengono generate
+                    automaticamente da JavaScript.
+                -->
+            </div>
+
+        </section>
+
+
+        <!-- =================================================
+             DETTAGLIO COMPONENTE
+        ================================================== -->
+
+        <section class="component-detail" id="componentDetail">
+
+            <button id="closeDetail" class="close-detail">
+                ← COMPONENTI
+            </button>
+
+            <div class="detail-layout">
+
+                <div class="detail-image">
+
+                    <div class="detail-image-placeholder">
+                        <span id="detailIcon">⚙</span>
+                    </div>
+
+                </div>
+
+                <div class="detail-content">
+
+                    <span class="detail-number" id="detailNumber">
+                        01
+                    </span>
+
+                    <span class="detail-category" id="detailCategory">
+                        PROPULSIONE
+                    </span>
+
+                    <h2 id="detailTitle">
+                        MOTORE
+                    </h2>
+
+                    <p id="detailDescription">
+                        Descrizione del componente.
+                    </p>
+
+
+                    <div class="detail-box">
+
+                        <span>
+                            FUNZIONE
+                        </span>
+
+                        <p id="detailFunction">
+                            -
+                        </p>
+
+                    </div>
+
+
+                    <div class="detail-box">
+
+                        <span>
+                            COMPONENTI PRINCIPALI
+                        </span>
+
+                        <p id="detailParts">
+                            -
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </section>
+
+
+    <!-- =====================================================
+         FOOTER
+    ====================================================== -->
+
+    <footer>
+
+        <img src="img/logo/logo.png" alt="VA">
+
+        <p>
+            Interactive Vehicle Anatomy
+        </p>
+
+    </footer>
+
+
+    <!-- =====================================================
+         JAVASCRIPT
+    ====================================================== -->
+
+    <script type="module" src="script.js"></script>
+
+</body>
+</html>
+
