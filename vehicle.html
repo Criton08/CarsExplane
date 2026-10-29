@@ -6,10 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Vehicle Anatomy</title>
+    <meta name="description" content="Esplora in 3D la struttura e i sistemi di una supercar: motore, trasmissione, sospensioni, freni e molto altro.">
+    <meta name="theme-color" content="#080b10">
 
     <link rel="icon" type="image/png" href="img/logo/logo.png">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;900&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
     <link rel="stylesheet" href="style.css">
+
+    <script>document.documentElement.classList.add("js");</script>
 
     <!-- Import map per Three.js -->
     <script type="importmap">
@@ -34,6 +42,12 @@
             <img src="img/logo/logo.png" alt="VA">
         </a>
 
+        <nav aria-label="Navigazione principale">
+            <a href="index.html#vehicles">Collezione</a>
+            <a href="#about">La vettura</a>
+            <a href="#explorer">Modello 3D</a>
+        </nav>
+
     </header>
 
 
@@ -48,30 +62,32 @@
             <img
                 id="heroImage1"
                 class="hero-image active"
-                src="img/01.jpg"
-                alt="Veicolo"
+                src="img/auto1/01.jpg"
+                alt=""
             />
 
             <img
                 id="heroImage2"
                 class="hero-image"
-                src="img/02.jpg"
-                alt="Veicolo"
+                src="img/auto1/02.jpg"
+                alt=""
             />
 
         </div>
 
         <div class="hero-overlay"></div>
 
+        <div class="hero-grid" aria-hidden="true"></div>
+
         <div class="hero-content">
 
             <span class="hero-small">
-                INTERACTIVE VEHICLE ANATOMY
+                <span id="vehicleBrand">Vehicle</span> — <span id="vehicleName">Anatomy</span>
             </span>
 
             <h1>
-                SCOPRI COME<br>
-                <span>FUNZIONA</span>
+                <span class="line"><span class="line-inner">SCOPRI COME</span></span>
+                <span class="line accent"><span class="line-inner">FUNZIONA</span></span>
             </h1>
 
             <p>
@@ -79,11 +95,23 @@
                 i principali sistemi che ne permettono il funzionamento.
             </p>
 
+            <dl class="hero-specs">
+                <div><dt>Anno</dt><dd id="vehicleYear" data-count-late>—</dd></div>
+                <div><dt>Motore</dt><dd id="vehicleEngine">—</dd></div>
+                <div><dt>Scheda</dt><dd id="vehicleIndex" data-count-late>—</dd></div>
+            </dl>
+
             <a href="#explorer" class="hero-button">
-                INIZIA L'ESPLORAZIONE
+                Inizia l'esplorazione
+                <span aria-hidden="true">→</span>
             </a>
 
         </div>
+
+        <a href="#about" class="scroll-cue" aria-label="Scorri alla sezione successiva">
+            <span class="scroll-cue-mouse" aria-hidden="true"><i></i></span>
+            <span class="scroll-cue-text">SCORRI</span>
+        </a>
 
     </section>
 
@@ -95,19 +123,14 @@
     <section class="intro" id="about">
 
         <div class="section-label">
-            01 — INTRODUZIONE
+            01 — LA VETTURA
         </div>
 
         <div class="intro-content">
 
-            <h2>
-                Dietro ogni auto c'è molto più di quello che si vede.
-            </h2>
+            <h2 id="vehicleTagline"></h2>
 
-            <p>
-                Dietro a ogni movimento ci sono componenti, meccanismi e tecnologie con funzioni precise.
-                VA nasce per mostrare come sono organizzati e come interagiscono tra loro, partendo dalla struttura di una vettura reale.
-            </p>
+            <p id="vehicleDescription"></p>
 
         </div>
 
@@ -120,63 +143,33 @@
 
     <section class="explorer" id="explorer">
 
-        <div class="section-label">
-            02 — ESPLORAZIONE 3D
-        </div>
-
-        <div class="explorer-header">
-
-            <div>
-                <h2>
-                    Scopri cosa c'è sotto la carrozzeria.
-                </h2>
-
-                <p>
-                    Un modello 3D ti permette di osservare la vettura e analizzarne i principali componenti.
-Scomponi l'auto, individua i diversi sistemi e approfondisci il funzionamento di ciascuno.
-                </p>
-            </div>
-
-            <div class="model-status">
-
-                <span class="status-dot"></span>
-
-                MODELLO 3D ONLINE
-
-            </div>
-
-        </div>
-
 
         <!-- =================================================
              MODELLO 3D
         ================================================== -->
 
+        <div class="section-label explorer-label">
+            02 — MODELLO 3D
+        </div>
+
         <div class="model-wrapper">
 
             <div id="threeContainer"></div>
 
-            <div class="model-hint" id="modelHint">
-
-                <div class="mouse-icon">
-                    ↻
-                </div>
-
-                <span>
-                    CLICCA SUL MODELLO
-                </span>
-
-                <small>
-                    per esplorare i componenti
-                </small>
-
+            <div class="model-hud" aria-hidden="true">
+                <span class="hud-corner hud-tl"></span>
+                <span class="hud-corner hud-tr"></span>
+                <span class="hud-corner hud-bl"></span>
+                <span class="hud-corner hud-br"></span>
+                <span class="hud-tag hud-tag-left"><i></i>VISTA ORBITALE AUTOMATICA</span>
+                <span class="hud-tag hud-tag-right">MODELLO 3D</span>
             </div>
 
             <div class="loading" id="loading">
 
                 <div class="loader"></div>
 
-                <span>CARICAMENTO MODELLO 3D...</span>
+                <span>Caricamento modello 3D…</span>
 
             </div>
 
@@ -198,14 +191,14 @@ Scomponi l'auto, individua i diversi sistemi e approfondisci il funzionamento di
                     </span>
 
                     <h2>
-                        COMPONENTI<br>
-                        PRINCIPALI
+                        Componenti<br>
+                        principali
                     </h2>
 
                 </div>
 
                 <button id="backToModel" class="back-button">
-                    ← TORNA AL MODELLO
+                    ← Torna al modello
                 </button>
 
             </div>
@@ -228,15 +221,24 @@ Scomponi l'auto, individua i diversi sistemi e approfondisci il funzionamento di
         <section class="component-detail" id="componentDetail">
 
             <button id="closeDetail" class="close-detail">
-                ← COMPONENTI
+                ← Componenti
             </button>
 
             <div class="detail-layout">
 
                 <div class="detail-image">
 
+                    <div id="detailViewer" class="detail-viewer"></div>
+
                     <div class="detail-image-placeholder">
                         <span id="detailIcon">⚙</span>
+                    </div>
+
+                    <div class="viewer-legend" id="viewerLegend" aria-live="polite">
+                        <span class="legend-dot" aria-hidden="true"></span>
+                        <strong id="legendName">Componente</strong>
+                        <em id="legendInfo">Modello animato</em>
+                        <span class="legend-bar" aria-hidden="true"><i></i></span>
                     </div>
 
                 </div>
@@ -260,10 +262,21 @@ Scomponi l'auto, individua i diversi sistemi e approfondisci il funzionamento di
                     </p>
 
 
+                    <div class="detail-box" id="detailCarBox">
+
+                        <span>
+                            Su questa vettura
+                        </span>
+
+                        <p id="detailCar"></p>
+
+                    </div>
+
+
                     <div class="detail-box">
 
                         <span>
-                            FUNZIONE
+                            Funzione
                         </span>
 
                         <p id="detailFunction">
@@ -276,12 +289,10 @@ Scomponi l'auto, individua i diversi sistemi e approfondisci il funzionamento di
                     <div class="detail-box">
 
                         <span>
-                            COMPONENTI PRINCIPALI
+                            Parti principali
                         </span>
 
-                        <p id="detailParts">
-                            -
-                        </p>
+                        <ul id="detailParts" class="detail-parts"></ul>
 
                     </div>
 
@@ -295,6 +306,22 @@ Scomponi l'auto, individua i diversi sistemi e approfondisci il funzionamento di
 
 
     <!-- =====================================================
+         VEHICLE NAV
+    ====================================================== -->
+
+    <nav class="vehicle-pager" aria-label="Altre vetture">
+        <a id="prevVehicle" href="vehicle.html?car=06">
+            <small>← Precedente</small>
+            <span></span>
+        </a>
+        <a id="nextVehicle" href="vehicle.html?car=02">
+            <small>Successiva →</small>
+            <span></span>
+        </a>
+    </nav>
+
+
+    <!-- =====================================================
          FOOTER
     ====================================================== -->
 
@@ -303,7 +330,7 @@ Scomponi l'auto, individua i diversi sistemi e approfondisci il funzionamento di
         <img src="img/logo/logo.png" alt="VA">
 
         <p>
-            Interactive Vehicle Anatomy
+            Vehicle Anatomy · progetto didattico · © 2026
         </p>
 
     </footer>
@@ -313,6 +340,7 @@ Scomponi l'auto, individua i diversi sistemi e approfondisci il funzionamento di
          JAVASCRIPT
     ====================================================== -->
 
+    <script src="fx.js"></script>
     <script type="module" src="script.js"></script>
 
 </body>

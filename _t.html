@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Vehicle Anatomy</title>
+    <meta name="description" content="Esplora in 3D la struttura e i sistemi di una supercar: motore, trasmissione, sospensioni, freni e molto altro.">
+    <meta name="theme-color" content="#080b10">
+
+    <link rel="icon" type="image/png" href="img/logo/logo.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;900&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+    <link rel="stylesheet" href="style.css">
+
+    <script>document.documentElement.classList.add("js");</script>
+
+    <!-- Import map per Three.js -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+
+<body>
+
+    <!-- =====================================================
+         HEADER
+    ====================================================== -->
+
+    <header class="header">
+
+        <a href="index.html" class="logo">
+            <img src="img/logo/logo.png" alt="VA">
+        </a>
+
+        <nav aria-label="Navigazione principale">
+            <a href="index.html#vehicles">Collezione</a>
+            <a href="#about">La vettura</a>
+            <a href="#explorer">Modello 3D</a>
+        </nav>
+
+    </header>
+
+
+    <!-- =====================================================
+         HERO
+    ====================================================== -->
+
+    <section class="hero" id="home">
+
+        <div class="hero-images">
+
+            <img
+                id="heroImage1"
+                class="hero-image active"
+                src="img/auto1/01.jpg"
+                alt=""
+            />
+
+            <img
+                id="heroImage2"
+                class="hero-image"
+                src="img/auto1/02.jpg"
+                alt=""
+            />
+
+        </div>
+
+        <div class="hero-overlay"></div>
+
+        <div class="hero-grid" aria-hidden="true"></div>
+
+        <div class="hero-content">
+
+            <span class="hero-small">
+                <span id="vehicleBrand">Vehicle</span> — <span id="vehicleName">Anatomy</span>
+            </span>
+
+            <h1>
+                <span class="line"><span class="line-inner">SCOPRI COME</span></span>
+                <span class="line accent"><span class="line-inner">FUNZIONA</span></span>
+            </h1>
+
+            <p>
+                Esplora un veicolo in 3D e scopri
+                i principali sistemi che ne permettono il funzionamento.
+            </p>
+
+            <dl class="hero-specs">
+                <div><dt>Anno</dt><dd id="vehicleYear" data-count-late>—</dd></div>
+                <div><dt>Motore</dt><dd id="vehicleEngine">—</dd></div>
+                <div><dt>Scheda</dt><dd id="vehicleIndex" data-count-late>—</dd></div>
+            </dl>
+
+            <a href="#explorer" class="hero-button">
+                Inizia l'esplorazione
+                <span aria-hidden="true">→</span>
+            </a>
+
+        </div>
+
+        <a href="#about" class="scroll-cue" aria-label="Scorri alla sezione successiva">
+            <span class="scroll-cue-mouse" aria-hidden="true"><i></i></span>
+            <span class="scroll-cue-text">SCORRI</span>
+        </a>
+
+    </section>
+
+
+    <!-- =====================================================
+         INTRO
+    ====================================================== -->
+
+    <section class="intro" id="about">
+
+        <div class="section-label">
+            01 — LA VETTURA
+        </div>
+
+        <div class="intro-content">
+
+            <h2 id="vehicleTagline"></h2>
+
+            <p id="vehicleDescription"></p>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================================
+         3D EXPLORER
+    ====================================================== -->
+
+    <section class="explorer" id="explorer">
+
+
+        <!-- =================================================
+             MODELLO 3D
+        ================================================== -->
+
+        <div class="section-label explorer-label">
+            02 — MODELLO 3D
+        </div>
+
+        <div class="model-wrapper">
+
+            <div id="threeContainer"></div>
+
+            <div class="model-hud" aria-hidden="true">
+                <span class="hud-corner hud-tl"></span>
+                <span class="hud-corner hud-tr"></span>
+                <span class="hud-corner hud-bl"></span>
+                <span class="hud-corner hud-br"></span>
+                <span class="hud-tag hud-tag-left"><i></i>VISTA ORBITALE AUTOMATICA</span>
+                <span class="hud-tag hud-tag-right">MODELLO 3D</span>
+            </div>
+
+            <div class="loading" id="loading">
+
+                <div class="loader"></div>
+
+                <span>Caricamento modello 3D…</span>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             COMPONENTI PRINCIPALI
+        ================================================== -->
+
+        <section class="components-section" id="componentsSection">
+
+            <div class="components-header">
+
+                <div>
+
+                    <span class="section-label">
+                        03 — SISTEMI
+                    </span>
+
+                    <h2>
+                        Componenti<br>
+                        principali
+                    </h2>
+
+                </div>
+
+                <button id="backToModel" class="back-button">
+                    ← Torna al modello
+                </button>
+
+            </div>
+
+
+            <div class="component-grid" id="componentGrid">
+                <!--
+                    Le schede vengono generate
+                    automaticamente da JavaScript.
+                -->
+            </div>
+
+        </section>
+
+
+        <!-- =================================================
+             DETTAGLIO COMPONENTE
+        ================================================== -->
+
+        <section class="component-detail" id="componentDetail">
+
+            <button id="closeDetail" class="close-detail">
+                ← Componenti
+            </button>
+
+            <div class="detail-layout">
+
+                <div class="detail-image">
+
+                    <div id="detailViewer" class="detail-viewer"></div>
+
+                    <div class="detail-image-placeholder">
+                        <span id="detailIcon">⚙</span>
+                    </div>
+
+                    <div class="viewer-legend" id="viewerLegend" aria-live="polite">
+                        <span class="legend-dot" aria-hidden="true"></span>
+                        <strong id="legendName">Componente</strong>
+                        <em id="legendInfo">Modello animato</em>
+                        <span class="legend-bar" aria-hidden="true"><i></i></span>
+                    </div>
+
+                </div>
+
+                <div class="detail-content">
+
+                    <span class="detail-number" id="detailNumber">
+                        01
+                    </span>
+
+                    <span class="detail-category" id="detailCategory">
+                        PROPULSIONE
+                    </span>
+
+                    <h2 id="detailTitle">
+                        MOTORE
+                    </h2>
+
+                    <p id="detailDescription">
+                        Descrizione del componente.
+                    </p>
+
+
+                    <div class="detail-box" id="detailCarBox">
+
+                        <span>
+                            Su questa vettura
+                        </span>
+
+                        <p id="detailCar"></p>
+
+                    </div>
+
+
+                    <div class="detail-box">
+
+                        <span>
+                            Funzione
+                        </span>
+
+                        <p id="detailFunction">
+                            -
+                        </p>
+
+                    </div>
+
+
+                    <div class="detail-box">
+
+                        <span>
+                            Parti principali
+                        </span>
+
+                        <ul id="detailParts" class="detail-parts"></ul>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </section>
+
+
+    <!-- =====================================================
+         VEHICLE NAV
+    ====================================================== -->
+
+    <nav class="vehicle-pager" aria-label="Altre vetture">
+        <a id="prevVehicle" href="vehicle.html?car=06">
+            <small>← Precedente</small>
+            <span></span>
+        </a>
+        <a id="nextVehicle" href="vehicle.html?car=02">
+            <small>Successiva →</small>
+            <span></span>
+        </a>
+    </nav>
+
+
+    <!-- =====================================================
+         FOOTER
+    ====================================================== -->
+
+    <footer>
+
+        <img src="img/logo/logo.png" alt="VA">
+
+        <p>
+            Vehicle Anatomy · progetto didattico · © 2026
+        </p>
+
+    </footer>
+
+
+    <!-- =====================================================
+         JAVASCRIPT
+    ====================================================== -->
+
+    <script src="fx.js"></script>
+    <script type="module" src="script.js"></script>
+
+<script src="_t.js"></script></body>
+</html>
+

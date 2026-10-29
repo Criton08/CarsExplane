@@ -1,50 +1,108 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { buildComponent } from "./components3d.js";
 
 /* =========================================================
    HERO - SLIDER IMMAGINI
    ========================================================= */
 
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const clock = new THREE.Clock();
+
 const params = new URLSearchParams(window.location.search);
 const carId = params.get("car") || "01";
 
 const vehicles = {
-    "01": {
-        name: "Alfa Romeo 33 Stradale",
-        model: "models/vehicle01.glb",
-        heroImage: "img/auto1/01.jpg"
-    },
-
-    "02": {
-        name: "VEHICLE 02",
-        model: "models/vehicle02.glb",
-        heroImage: "img/auto2/02.jpg"
-    },
-
-    "03": {
-        name: "VEHICLE 03",
-        model: "models/vehicle03.glb",
-        heroImage: "img/auto3/03.jpg"
-    },
-
-    "04": {
-        name: "VEHICLE 04",
-        model: "models/vehicle04.glb",
-        heroImage: "img/auto4/04.jpg"
-    },
-
-    "05": {
-        name: "VEHICLE 05",
-        model: "models/vehicle05.glb",
-        heroImage: "img/auto5/05.jpg"
-    },
-
-    "06": {
-        name: "VEHICLE 06",
-        model: "models/vehicle06.glb",
-        heroImage: "img/auto6/06.jpg"
-    }
+    "01": { brand: "Alfa Romeo", name: "33 Stradale", tagline: "Una supercar da collezione, erede di un mito.", description: "L'Alfa Romeo 33 Stradale rilancia il nome della leggendaria sportiva del 1967, una delle auto più belle mai costruite, con una produzione limitata e in gran parte artigianale. Le linee scolpite, le superfici tese e le portiere a farfalla ne fanno un'opera di design prima ancora che una supercar.\n\nSotto la carrozzeria c'è un telaio in fibra di carbonio e un V6 biturbo di 3,0 litri montato in posizione posteriore centrale, abbinato a un cambio a doppia frizione. L'obiettivo è unire il carattere passionale del Biscione alla precisione di una vettura da pista omologata per la strada.", details: {
+        engine: "V6 3,0 litri biturbo a 90°, montato in posizione posteriore centrale.",
+        transmission: "Cambio a doppia frizione che trasmette la potenza alle sole ruote posteriori.",
+        suspension: "Schema a quadrilateri sovrapposti, tipico delle supercar a trazione posteriore.",
+        brakes: "Impianto frenante ad alte prestazioni con dischi di grande diametro e pinze ad alta rigidità.",
+        body: "Struttura in fibra di carbonio con pannelli di carrozzeria lavorati a mano."
+    }, year: "2023", engine: "V6 3.0 biturbo", model: "models/vehicle01.glb", build: { cyl: 6, bank: 90, turbos: 2, accent: 0xd0021b, gears: 6, trans: "dct", spokes: 5 } },
+    "02": { brand: "Maserati", name: "MC20", tagline: "La rinascita sportiva di Maserati.", description: "La Maserati MC20 segna il ritorno del Tridente ai vertici delle supercar. Il nome sta per Maserati Corse 2020 e rappresenta un nuovo inizio: una vettura progettata a Modena, con un'impronta tecnica molto vicina al mondo delle competizioni.\n\nIl cuore è il V6 Nettuno, un 3,0 litri biturbo sviluppato internamente, tra i primi motori stradali con precamera di combustione derivata dalla Formula 1. Lo accompagnano un monoscocca in fibra di carbonio, un peso contenuto e un cambio a doppia frizione a otto rapporti.", details: {
+        engine: "V6 Nettuno 3,0 litri biturbo con precamera di combustione, circa 630 CV.",
+        transmission: "Cambio a doppia frizione a otto rapporti, trazione posteriore.",
+        suspension: "Sospensioni a quadrilateri sovrapposti su tutti e quattro gli angoli.",
+        brakes: "Impianto Brembo con dischi in carboceramica disponibili a richiesta.",
+        body: "Monoscocca in fibra di carbonio, la base della leggerezza e della rigidità."
+    }, year: "2020", engine: "V6 3.0 biturbo Nettuno", model: "models/vehicle02.glb", build: { cyl: 6, bank: 90, turbos: 2, accent: 0x1f5bd6, gears: 8, trans: "dct", spokes: 10 } },
+    "03": { brand: "Pagani", name: "Utopia", tagline: "Arte e ingegneria senza compromessi.", description: "La Pagani Utopia è l'ultima creazione di Horacio Pagani, pensata per chi cerca un'auto rara, sonora e fatta a mano. Ogni dettaglio, dalle bocchette in metallo agli strumenti dell'abitacolo, viene lavorato con una cura vicina alla gioielleria.\n\nMonta un V12 biturbo di 6,0 litri di origine AMG, con una scelta controcorrente: un cambio manuale a sette marce disponibile accanto all'automatico. Il telaio unisce fibra di carbonio e titanio per ottenere leggerezza e rigidità, in una carrozzeria dalle forme ispirate al design italiano classico.", details: {
+        engine: "V12 6,0 litri biturbo, circa 864 CV, sviluppato con la collaborazione di AMG.",
+        transmission: "Cambio manuale a sette marce oppure automatico a sette rapporti.",
+        suspension: "Sospensioni a quadrilateri sovrapposti con ammortizzatori ad alte prestazioni.",
+        brakes: "Dischi carboceramici di grandi dimensioni con pinze a più pistoncini.",
+        body: "Monoscocca in carbonio e titanio, con lavorazioni artigianali a mano."
+    }, year: "2022", engine: "V12 6.0 biturbo", model: "models/vehicle03.glb", build: { cyl: 12, bank: 60, turbos: 2, accent: 0xc9a227, gears: 7, trans: "manual", spokes: 6 } },
+    "04": { brand: "Lamborghini", name: "Revuelto", tagline: "Il primo V12 ibrido plug-in di Lamborghini.", description: "La Lamborghini Revuelto è la prima supercar di serie ibrida plug-in del marchio di Sant'Agata Bolognese. Sostituisce l'Aventador e inaugura una nuova era: il V12 non scompare, ma viene affiancato da componenti elettrici per aumentare prestazioni ed efficienza.\n\nIl motore termico è un V12 aspirato di 6,5 litri, accoppiato a tre motori elettrici e a un cambio a doppia frizione a otto rapporti. La potenza combinata supera i 1000 CV, con trazione integrale, modalità di guida che vanno dall'uso elettrico alla pista e una struttura in fibra di carbonio.", details: {
+        engine: "V12 6,5 litri aspirato, in posizione posteriore, con tre motori elettrici: potenza totale di circa 1015 CV.",
+        transmission: "Doppia frizione a otto rapporti con trazione integrale.",
+        suspension: "Sospensioni a quadrilateri sovrapposti con assetto regolabile.",
+        brakes: "Dischi carboceramici con recupero di energia in frenata grazie al sistema ibrido.",
+        electrical: "Sistema ibrido plug-in con batteria ad alta tensione e tre motori elettrici.",
+        body: "Telaio monoscocca in fibra di carbonio con struttura anteriore in alluminio."
+    }, year: "2023", engine: "V12 6.5 ibrido plug-in", model: "models/vehicle04.glb", build: { cyl: 12, bank: 60, turbos: 0, hybrid: true, accent: 0xd9c400, gears: 8, trans: "dct", spokes: 5 } },
+    "05": { brand: "Lexus", name: "LFA", tagline: "Una supercar nata per essere ascoltata.", description: "La Lexus LFA è un caso unico nella storia del marchio: una supercar sviluppata in circa un decennio, prodotta in soli 500 esemplari e costruita con ampio uso di fibra di carbonio. Per realizzarla, Toyota ha creato un telaio in materiale composito in un proprio reparto interno.\n\nIl motore è un V10 aspirato di 4,8 litri progettato per salire di giri in modo fulmineo, tanto che il contagiri è digitale. Il suo suono, messo a punto con la collaborazione di Yamaha, è diventato leggenda tra gli appassionati e ancora oggi è uno degli elementi più apprezzati della vettura.", details: {
+        engine: "V10 4,8 litri aspirato, circa 560 CV, con un regime di rotazione molto alto.",
+        transmission: "Cambio sequenziale robotizzato a sei rapporti montato al posteriore, trazione posteriore.",
+        suspension: "Sospensioni a quadrilateri sovrapposti con taratura sportiva.",
+        brakes: "Freni carboceramici con pinze ad alte prestazioni.",
+        body: "Telaio e carrozzeria in plastica rinforzata con fibra di carbonio (CFRP)."
+    }, year: "2009", engine: "V10 4.8 aspirato", model: "models/vehicle05.glb", build: { cyl: 10, bank: 72, turbos: 0, accent: 0xff7a00, gears: 6, trans: "amt", spokes: 10 } },
+    "06": { brand: "Ferrari", name: "SP3 Daytona", tagline: "Un V12 aspirato con carrozzeria targa.", description: "La Ferrari Daytona SP3 appartiene alla serie Icona, vetture a tiratura limitata che reinterpretano lo spirito dei prototipi sportivi del passato. Il nome ricorda la tripletta Ferrari alla 24 Ore di Daytona del 1967.\n\nÈ una barchetta a tetto targa con un V12 aspirato di 6,5 litri collocato dietro l'abitacolo, derivato da quello della 812 Competizione. Telaio in carbonio, cambio a doppia frizione a sette rapporti e un'aerodinamica integrata nella carrozzeria completano un progetto pensato per emozionare più che per fare numeri.", details: {
+        engine: "V12 6,5 litri aspirato, circa 840 CV, derivato dalla famiglia dei V12 Ferrari.",
+        transmission: "Doppia frizione a sette rapporti, trazione posteriore.",
+        suspension: "Sospensioni a quadrilateri sovrapposti con ammortizzatori a controllo elettronico.",
+        brakes: "Impianto frenante carboceramico con pinze monoblocco.",
+        body: "Telaio in fibra di carbonio con tetto targa rimovibile."
+    }, year: "2021", engine: "V12 6.5 aspirato", model: "models/vehicle06.glb", build: { cyl: 12, bank: 65, turbos: 0, accent: 0xe10600, gears: 7, trans: "dct", spokes: 5 } }
 };
+
+if (!vehicles[carId]) {
+    window.location.replace("index.html");
+}
+
+const vehicle = vehicles[carId] || vehicles["01"];
+
+/* ===== INTESTAZIONE PAGINA ===== */
+
+document.title = `${vehicle.brand} ${vehicle.name} — Vehicle Anatomy`;
+
+const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+};
+
+setText("vehicleBrand", vehicle.brand);
+setText("vehicleName", vehicle.name);
+setText("vehicleYear", vehicle.year);
+setText("vehicleEngine", vehicle.engine);
+setText("vehicleTagline", vehicle.tagline);
+setText("vehicleDescription", vehicle.description);
+setText("vehicleIndex", `${carId} / 06`);
+
+/* Segnala a fx.js che i dati sono pronti (contatori animati) */
+
+window.dispatchEvent(new Event("va:ready"));
+
+const prevId = String(((parseInt(carId) + 4) % 6) + 1).padStart(2, "0");
+const nextId = String((parseInt(carId) % 6) + 1).padStart(2, "0");
+
+const prevLink = document.getElementById("prevVehicle");
+const nextLink = document.getElementById("nextVehicle");
+
+if (prevLink) {
+    prevLink.href = `vehicle.html?car=${prevId}`;
+    prevLink.querySelector("span").textContent = `${vehicles[prevId].brand} ${vehicles[prevId].name}`;
+}
+
+if (nextLink) {
+    nextLink.href = `vehicle.html?car=${nextId}`;
+    nextLink.querySelector("span").textContent = `${vehicles[nextId].brand} ${vehicles[nextId].name}`;
+}
 
 const heroImage1 = document.getElementById("heroImage1");
 const heroImage2 = document.getElementById("heroImage2");
@@ -115,7 +173,7 @@ const components = {
             "Sistema di alimentazione",
             "Sistema di scarico"
         ],
-        icon: "⚙️"
+        icon: "engine"
     },
 
     transmission: {
@@ -133,7 +191,7 @@ const components = {
             "Differenziale",
             "Semialberi"
         ],
-        icon: "🔩"
+        icon: "transmission"
     },
 
     suspension: {
@@ -151,7 +209,7 @@ const components = {
             "Barra stabilizzatrice",
             "Supporti"
         ],
-        icon: "🛞"
+        icon: "suspension"
     },
 
     brakes: {
@@ -170,29 +228,11 @@ const components = {
             "Circuito idraulico",
             "ABS"
         ],
-        icon: "🛑"
-    },
-
-    steering: {
-        number: "05",
-        category: "CONTROLLO",
-        title: "Sterzo",
-        description:
-            "Il sistema di sterzo permette al conducente di modificare la direzione della vettura.",
-        function:
-            "Trasmette il movimento del volante alle ruote anteriori.",
-        parts: [
-            "Volante",
-            "Colonna sterzo",
-            "Scatola guida",
-            "Tiranti",
-            "Mozzi"
-        ],
-        icon: "🎯"
+        icon: "brakes"
     },
 
     electrical: {
-        number: "06",
+        number: "05",
         category: "ELETTRONICA",
         title: "Impianto elettrico",
         description:
@@ -207,11 +247,11 @@ const components = {
             "Sensori",
             "Attuatori"
         ],
-        icon: "⚡"
+        icon: "electrical"
     },
 
     wheels: {
-        number: "07",
+        number: "06",
         category: "MOVIMENTO",
         title: "Ruote",
         description:
@@ -224,11 +264,11 @@ const components = {
             "Mozzo",
             "Cuscinetti"
         ],
-        icon: "⭕"
+        icon: "wheels"
     },
 
     body: {
-        number: "08",
+        number: "07",
         category: "STRUTTURA",
         title: "Carrozzeria",
         description:
@@ -243,9 +283,28 @@ const components = {
             "Parafanghi",
             "Tetto"
         ],
-        icon: "🚗"
+        icon: "body"
     }
 };
+
+
+/* =========================================================
+   ICONE SVG
+   ========================================================= */
+
+const iconPaths = {
+    engine: '<rect x="5" y="8" width="14" height="9" rx="1"/><path d="M8 8V5h6v3M3 11v4M21 11v4M9 17v3h6v-3"/>',
+    transmission: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+    suspension: '<path d="M8 3h8M8 21h8M12 3v3M12 18v3M8 6l8 2-8 2 8 2-8 2 8 2-8 1"/>',
+    brakes: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
+    electrical: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+    wheels: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+    body: '<path d="M3 15l2-5 3-3h8l3 3 2 5v3H3zM3 15h18M7 18v2M17 18v2"/>'
+};
+
+function svgIcon(name) {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ""}</svg>`;
+}
 
 
 /* =========================================================
@@ -282,11 +341,14 @@ function createComponentCards() {
 
     componentGrid.innerHTML = "";
 
-    Object.entries(components).forEach(([id, component]) => {
+    Object.entries(components).forEach(([id, component], index) => {
 
         const card = document.createElement("article");
 
         card.className = "component-card";
+        card.style.setProperty("--i", String(index));
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
 
         card.innerHTML = `
             <div class="component-card-number">
@@ -294,7 +356,7 @@ function createComponentCards() {
             </div>
 
             <div class="component-card-icon">
-                ${component.icon}
+                ${svgIcon(component.icon)}
             </div>
 
             <div class="component-card-category">
@@ -318,6 +380,13 @@ function createComponentCards() {
             showComponent(id);
         });
 
+        card.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                showComponent(id);
+            }
+        });
+
         componentGrid.appendChild(card);
     });
 }
@@ -339,6 +408,8 @@ if (!threeContainer) {
 const scene = new THREE.Scene();
 
 scene.background = new THREE.Color(0x080b10);
+
+scene.fog = new THREE.Fog(0x080b10, 10, 40);
 
 
 /* CAMERA */
@@ -371,8 +442,35 @@ renderer.shadowMap.enabled = true;
 
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
 threeContainer.appendChild(renderer.domElement);
 
+
+/* ENVIRONMENT MAP (riflessi realistici sulla carrozzeria) */
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.9;
+
+
+/* =========================================================
+   CONTROLLI ORBITALI
+   ========================================================= */
+
+const controls = new OrbitControls(camera, renderer.domElement);
+
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.enablePan = false;
+controls.enableZoom = false;
+controls.enableRotate = false;
+controls.autoRotate = true;
+controls.autoRotateSpeed = reducedMotion ? 0.4 : 1.2;
+controls.maxPolarAngle = Math.PI * 0.52;
 
 /* =========================================================
    LUCI
@@ -380,24 +478,17 @@ threeContainer.appendChild(renderer.domElement);
 
 const ambientLight = new THREE.AmbientLight(
     0xffffff,
-    2
+    0.25
 );
 
 scene.add(ambientLight);
 
 
-const hemisphereLight = new THREE.HemisphereLight(
-    0xffffff,
-    0x222222,
-    2
-);
-
-scene.add(hemisphereLight);
-
+/* Luce principale (key) */
 
 const mainLight = new THREE.DirectionalLight(
-    0xffffff,
-    4
+    0xfff1e0,
+    2.6
 );
 
 mainLight.position.set(
@@ -408,21 +499,54 @@ mainLight.position.set(
 
 mainLight.castShadow = true;
 
+mainLight.shadow.mapSize.set(1024, 1024);
+mainLight.shadow.bias = -0.0004;
+
 scene.add(mainLight);
 
 
+/* Luce di riempimento fredda (fill) */
+
 const fillLight = new THREE.DirectionalLight(
-    0xffffff,
-    2
+    0x9db8ff,
+    1.1
 );
 
 fillLight.position.set(
-    -5,
-    2,
-    -5
+    -6,
+    3,
+    4
 );
 
 scene.add(fillLight);
+
+
+/* Controluce rossa (rim) */
+
+const rimLight = new THREE.DirectionalLight(
+    0xff3b30,
+    3.2
+);
+
+rimLight.position.set(
+    -3,
+    4,
+    -8
+);
+
+scene.add(rimLight);
+
+
+/* Lampo rosso per la scomposizione */
+
+const burstLight = new THREE.PointLight(
+    0xff3b30,
+    0,
+    14,
+    1.5
+);
+
+scene.add(burstLight);
 
 
 /* =========================================================
@@ -441,6 +565,129 @@ let cameraAnimating = false;
 let cameraTargetPosition = new THREE.Vector3();
 let cameraLookTarget = new THREE.Vector3();
 
+/* Stato animazioni cinematografiche */
+
+let introStart = null;
+let burstStart = null;
+let stage = null;
+let stageRing = null;
+let baseTargetY = 0;
+
+/* Texture radiale generata a canvas (alone luminoso e ombra a contatto) */
+
+function makeRadialTexture(stops) {
+
+    const size = 256;
+    const canvas = document.createElement("canvas");
+
+    canvas.width = size;
+    canvas.height = size;
+
+    const ctx = canvas.getContext("2d");
+    const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+
+    stops.forEach(([offset, color]) => gradient.addColorStop(offset, color));
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, size, size);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    return texture;
+}
+
+/* Palco sotto l'auto: alone, ombra a contatto, griglia e anelli */
+
+function buildStage(width, length, floorY) {
+
+    stage = new THREE.Group();
+    stage.position.y = floorY - 0.002;
+
+    const radius = Math.max(width, length) * 1.6;
+
+    /* Alone rosso del pavimento */
+
+    const glow = new THREE.Mesh(
+        new THREE.CircleGeometry(radius, 64),
+        new THREE.MeshBasicMaterial({
+            map: makeRadialTexture([
+                [0, "rgba(255,59,48,0.34)"],
+                [0.35, "rgba(255,59,48,0.10)"],
+                [1, "rgba(255,59,48,0)"]
+            ]),
+            transparent: true,
+            depthWrite: false
+        })
+    );
+
+    glow.rotation.x = -Math.PI / 2;
+    stage.add(glow);
+
+    /* Ombra a contatto */
+
+    const contact = new THREE.Mesh(
+        new THREE.PlaneGeometry(length * 1.25, width * 1.5),
+        new THREE.MeshBasicMaterial({
+            map: makeRadialTexture([
+                [0, "rgba(0,0,0,0.9)"],
+                [0.55, "rgba(0,0,0,0.45)"],
+                [1, "rgba(0,0,0,0)"]
+            ]),
+            transparent: true,
+            depthWrite: false
+        })
+    );
+
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.y = 0.001;
+    stage.add(contact);
+
+    /* Griglia tecnica sfumata */
+
+    const grid = new THREE.GridHelper(radius * 2, 28, 0x3a414c, 0x20262e);
+
+    grid.material.transparent = true;
+    grid.material.opacity = 0.35;
+    grid.material.depthWrite = false;
+    grid.position.y = 0.002;
+
+    stage.add(grid);
+
+    /* Anello luminoso fisso e anello d'onda (scomposizione) */
+
+    const ring = new THREE.Mesh(
+        new THREE.RingGeometry(radius * 0.58, radius * 0.585, 128),
+        new THREE.MeshBasicMaterial({
+            color: 0xff3b30,
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false
+        })
+    );
+
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.003;
+    stage.add(ring);
+
+    stageRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.97, 1, 128),
+        new THREE.MeshBasicMaterial({
+            color: 0xff3b30,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false
+        })
+    );
+
+    stageRing.rotation.x = -Math.PI / 2;
+    stageRing.position.y = 0.004;
+    stageRing.userData.radius = radius;
+    stage.add(stageRing);
+
+    scene.add(stage);
+}
+
 /* =========================================================
    CREA PULSANTE SCOMPONI
    ========================================================= */
@@ -449,41 +696,25 @@ const decomposeButton = document.createElement("button");
 
 decomposeButton.id = "decomposeButton";
 
-decomposeButton.textContent = "SCOMPONI MACCHINA";
+decomposeButton.textContent = "Scomponi la vettura";
 
-decomposeButton.style.position = "absolute";
-decomposeButton.style.left = "50%";
-decomposeButton.style.bottom = "30px";
-decomposeButton.style.transform = "translateX(-50%)";
-
-decomposeButton.style.padding = "16px 32px";
-
-decomposeButton.style.background = "#ff3b30";
-decomposeButton.style.color = "#ffffff";
-
-decomposeButton.style.border = "none";
-
-decomposeButton.style.borderRadius = "4px";
-
-decomposeButton.style.fontWeight = "700";
-
-decomposeButton.style.fontSize = "14px";
-
-decomposeButton.style.letterSpacing = "1px";
-
-decomposeButton.style.cursor = "pointer";
-
-decomposeButton.style.zIndex = "20";
-
-decomposeButton.style.transition =
-    "transform 0.2s ease, background 0.2s ease";
-
-decomposeButton.style.boxShadow =
-    "0 10px 30px rgba(255,59,48,0.25)";
+decomposeButton.className = "decompose-button";
+decomposeButton.style.display = "none";
 
 threeContainer.style.position = "relative";
 
 threeContainer.appendChild(decomposeButton);
+
+/* Strato per il lampo rosso della scomposizione */
+
+const modelFlash = document.createElement("div");
+
+modelFlash.className = "model-flash";
+modelFlash.setAttribute("aria-hidden", "true");
+
+if (threeContainer.parentElement) {
+    threeContainer.parentElement.appendChild(modelFlash);
+}
 
 
 /* =========================================================
@@ -494,7 +725,7 @@ const loader = new GLTFLoader();
 
 loader.load(
 
-    vehicles[carId].model,
+    vehicle.model,
 
     (gltf) => {
 
@@ -597,10 +828,33 @@ loader.load(
 
 
         /* ---------------------------------------------
+           PALCO (pavimento luminoso, ombra, anelli)
+           --------------------------------------------- */
+
+        const finalBox = new THREE.Box3().setFromObject(carModel);
+        const finalSize = finalBox.getSize(new THREE.Vector3());
+
+        buildStage(
+            Math.min(finalSize.x, finalSize.z),
+            Math.max(finalSize.x, finalSize.z),
+            finalBox.min.y
+        );
+
+        mainLight.shadow.camera.left = -finalSize.x;
+        mainLight.shadow.camera.right = finalSize.x;
+        mainLight.shadow.camera.top = finalSize.z;
+        mainLight.shadow.camera.bottom = -finalSize.z;
+        mainLight.shadow.camera.updateProjectionMatrix();
+
+
+        /* ---------------------------------------------
            CAMERA
            --------------------------------------------- */
 
         fitCameraToCar();
+
+        baseTargetY = controls.target.y;
+        introStart = clock.getElapsedTime();
 
 
         /* ---------------------------------------------
@@ -612,8 +866,7 @@ loader.load(
         }
 
         if (modelHint) {
-            modelHint.textContent =
-                "La vettura ruota automaticamente";
+            modelHint.textContent = "";
         }
 
 
@@ -621,7 +874,7 @@ loader.load(
            MOSTRA PULSANTE
            --------------------------------------------- */
 
-        decomposeButton.style.display = "block";
+        decomposeButton.style.display = "inline-flex";
 
     },
 
@@ -639,8 +892,11 @@ loader.load(
                     100
                 );
 
-            loading.textContent =
-                `CARICAMENTO ${percentage}%`;
+            const label = loading.querySelector("span");
+
+            if (label) {
+                label.textContent = `Caricamento modello ${percentage}%`;
+            }
         }
 
     },
@@ -654,8 +910,11 @@ loader.load(
 
         if (loading) {
 
-            loading.textContent =
-                "ERRORE NEL CARICAMENTO DEL MODELLO";
+            const label = loading.querySelector("span");
+
+            if (label) {
+                label.textContent = "Impossibile caricare il modello 3D. Riprova più tardi.";
+            }
 
         }
 
@@ -728,8 +987,12 @@ function fitCameraToCar() {
     );
 
 
-    camera.lookAt(center);
+    controls.target.copy(center);
+    controls.update();
 
+
+    scene.fog.near = distance * 1.4;
+    scene.fog.far = distance * 3.4;
 
     camera.near =
         Math.max(distance / 100, 0.01);
@@ -759,6 +1022,20 @@ decomposeButton.addEventListener(
         */
 
         modelRotationEnabled = false;
+        controls.autoRotate = false;
+
+
+        /*
+           EFFETTO SCOMPOSIZIONE: lampo rosso, onda sul pavimento, zoom
+        */
+
+        burstStart = clock.getElapsedTime();
+
+        if (modelFlash && !reducedMotion) {
+            modelFlash.classList.remove("go");
+            void modelFlash.offsetWidth;
+            modelFlash.classList.add("go");
+        }
 
 
         /*
@@ -795,7 +1072,7 @@ decomposeButton.addEventListener(
                     block: "start"
                 });
 
-            }, 100);
+            }, reducedMotion ? 100 : 750);
 
         }
 
@@ -862,8 +1139,8 @@ function showComponent(id) {
             component.function;
 
     if (icon)
-        icon.textContent =
-            component.icon;
+        icon.innerHTML =
+            svgIcon(component.icon);
 
 
     /*
@@ -881,6 +1158,7 @@ function showComponent(id) {
                     document.createElement("li");
 
                 li.textContent = part;
+                li.style.setProperty("--i", String(parts.children.length));
 
                 parts.appendChild(li);
 
@@ -894,6 +1172,15 @@ function showComponent(id) {
        EVIDENZIA EVENTUALI PARTI DEL MODELLO
     */
 
+    const carText = document.getElementById("detailCar");
+    const carBox = document.getElementById("detailCarBox");
+    const carDetail = vehicle.details && vehicle.details[id];
+
+    if (carText) carText.textContent = carDetail || "";
+    if (carBox) carBox.style.display = carDetail ? "" : "none";
+
+    showDetailModel(id);
+
     highlightModelPart(id);
 
 
@@ -906,6 +1193,12 @@ function showComponent(id) {
         componentDetail.style.display =
             "block";
 
+        /* Riavvia la transizione di ingresso (slide/fade) */
+
+        componentDetail.classList.remove("is-entering");
+        void componentDetail.offsetWidth;
+        componentDetail.classList.add("is-entering");
+
         setTimeout(() => {
 
             componentDetail.scrollIntoView({
@@ -917,6 +1210,264 @@ function showComponent(id) {
 
     }
 
+}
+
+
+/* =========================================================
+   VIEWER 3D DEL COMPONENTE
+   ========================================================= */
+
+const detailViewer = document.getElementById("detailViewer");
+const detailPlaceholder = document.querySelector(".detail-image-placeholder");
+
+let detailRenderer = null;
+let detailScene = null;
+let detailCamera = null;
+let detailPivot = null;
+let detailActive = false;
+let detailBuilt = null;
+let detailStage = null;
+
+const legendBox = document.getElementById("viewerLegend");
+const legendName = document.getElementById("legendName");
+const legendInfo = document.getElementById("legendInfo");
+
+function initDetailViewer() {
+
+    if (detailRenderer || !detailViewer) return;
+
+    detailRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    detailRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    detailRenderer.outputColorSpace = THREE.SRGBColorSpace;
+    detailRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    detailRenderer.toneMappingExposure = 1.05;
+    detailViewer.appendChild(detailRenderer.domElement);
+
+    detailScene = new THREE.Scene();
+    detailCamera = new THREE.PerspectiveCamera(35, 1, 0.01, 1000);
+
+    /* Environment map per riflessi realistici */
+
+    const detailPmrem = new THREE.PMREMGenerator(detailRenderer);
+
+    detailScene.environment = detailPmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    detailScene.environmentIntensity = 0.85;
+
+    /* Luci a tre punti */
+
+    detailScene.add(new THREE.AmbientLight(0xffffff, 0.3));
+
+    const key = new THREE.DirectionalLight(0xfff1e0, 2.8);
+    key.position.set(5, 8, 6);
+    detailScene.add(key);
+
+    const fill = new THREE.DirectionalLight(0x9db8ff, 1.2);
+    fill.position.set(-6, 3, 4);
+    detailScene.add(fill);
+
+    const rim = new THREE.DirectionalLight(0xff3b30, 3);
+    rim.position.set(-3, 4, -8);
+    detailScene.add(rim);
+
+    /* Piedistallo: disco luminoso, griglia sottile e anello rosso (scalati in showDetailModel) */
+
+    detailStage = new THREE.Group();
+
+    const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(1, 64),
+        new THREE.MeshBasicMaterial({
+            map: makeRadialTexture([
+                [0, "rgba(255,59,48,0.30)"],
+                [0.5, "rgba(255,59,48,0.08)"],
+                [1, "rgba(255,59,48,0)"]
+            ]),
+            transparent: true,
+            depthWrite: false
+        })
+    );
+
+    disc.rotation.x = -Math.PI / 2;
+    detailStage.add(disc);
+
+    const detailGrid = new THREE.GridHelper(2, 16, 0x3a414c, 0x20262e);
+
+    detailGrid.material.transparent = true;
+    detailGrid.material.opacity = 0.3;
+    detailGrid.material.depthWrite = false;
+    detailGrid.position.y = 0.002;
+    detailStage.add(detailGrid);
+
+    const detailRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.69, 0.7, 96),
+        new THREE.MeshBasicMaterial({
+            color: 0xff3b30,
+            transparent: true,
+            opacity: 0.6,
+            depthWrite: false
+        })
+    );
+
+    detailRing.rotation.x = -Math.PI / 2;
+    detailRing.position.y = 0.003;
+    detailStage.add(detailRing);
+
+    detailStage.visible = false;
+    detailScene.add(detailStage);
+}
+
+function resizeDetailViewer() {
+
+    if (!detailRenderer || !detailViewer) return;
+
+    const width = detailViewer.clientWidth;
+    const height = detailViewer.clientHeight;
+
+    if (!width || !height) return;
+
+    detailRenderer.setSize(width, height);
+    detailCamera.aspect = width / height;
+    detailCamera.updateProjectionMatrix();
+}
+
+/* Prima cerca per nome della mesh o del materiale, poi per nome degli antenati */
+
+function collectMeshes(regex) {
+
+    const own = [];
+    const withAncestors = [];
+
+    carModel.updateMatrixWorld(true);
+
+    carModel.traverse((object) => {
+
+        if (!object.isMesh || object.isSkinnedMesh) return;
+
+        if (!regex) {
+            own.push(object);
+            return;
+        }
+
+        const materials = Array.isArray(object.material)
+            ? object.material
+            : [object.material];
+
+        if (
+            regex.test(object.name || "") ||
+            materials.some((m) => m && regex.test(m.name || ""))
+        ) {
+            own.push(object);
+            return;
+        }
+
+        for (let n = object.parent; n && n !== carModel; n = n.parent) {
+            if (regex.test(n.name || "")) {
+                withAncestors.push(object);
+                return;
+            }
+        }
+    });
+
+    return own.length ? own : withAncestors;
+}
+
+function showDetailModel(id) {
+
+    detailActive = false;
+    detailBuilt = null;
+
+    if (legendBox) legendBox.classList.remove("visible");
+    if (detailStage) detailStage.visible = false;
+
+    if (detailPivot && detailScene) {
+        detailScene.remove(detailPivot);
+        detailPivot = null;
+    }
+
+    if (detailPlaceholder) detailPlaceholder.style.display = "grid";
+    if (detailViewer) detailViewer.style.display = "none";
+
+    if (!carModel || !detailViewer) return;
+
+    const group = new THREE.Group();
+
+    let built = null;
+
+    if (id === "body") {
+
+        /* Carrozzeria: mesh reali della vettura */
+
+        collectMeshes(null).forEach((mesh) => {
+            const copy = mesh.clone(false);
+            mesh.matrixWorld.decompose(copy.position, copy.quaternion, copy.scale);
+            group.add(copy);
+        });
+
+    } else {
+
+        built = buildComponent(id, vehicle.build);
+
+        if (!built) return;
+
+        group.add(built);
+    }
+
+    if (!group.children.length) return;
+
+    initDetailViewer();
+
+    detailViewer.style.display = "block";
+    if (detailPlaceholder) detailPlaceholder.style.display = "none";
+
+    const box = new THREE.Box3().setFromObject(group);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+
+    group.children.forEach((child) => child.position.sub(center));
+
+    detailPivot = new THREE.Group();
+    detailPivot.add(group);
+    detailPivot.rotation.y = id === "wheels" || id === "brakes" ? 0.7 : -0.5;
+    detailScene.add(detailPivot);
+
+    resizeDetailViewer();
+
+    const maxSize = Math.max(size.x, size.y, size.z) || 1;
+    const distance = maxSize / (2 * Math.tan((detailCamera.fov * Math.PI) / 360)) * 1.5;
+
+    detailCamera.position.set(distance * 0.9, distance * 0.45, distance);
+    detailCamera.near = distance / 100;
+    detailCamera.far = distance * 100;
+    detailCamera.lookAt(0, 0, 0);
+    detailCamera.updateProjectionMatrix();
+
+    /* Piedistallo sotto il componente */
+
+    if (detailStage) {
+        const radius = Math.max(size.x, size.z, maxSize * 0.6) * 1.15;
+
+        detailStage.scale.set(radius, 1, radius);
+        detailStage.position.y = -size.y / 2 - maxSize * 0.04;
+        detailStage.visible = true;
+    }
+
+    /* Riferimento al gruppo costruito: eventuale animazione interna */
+
+    detailBuilt = built && built.userData && typeof built.userData.update === "function" ? built : null;
+
+    /* Legenda animata sotto il viewer */
+
+    const component = components[id];
+
+    if (legendBox) {
+        if (legendName) legendName.textContent = component ? component.title : "Componente";
+        if (legendInfo) legendInfo.textContent = detailBuilt ? "Modello animato" : "Modello 3D";
+
+        legendBox.classList.remove("visible");
+        void legendBox.offsetWidth;
+        legendBox.classList.add("visible");
+    }
+
+    detailActive = true;
 }
 
 
@@ -1058,10 +1609,14 @@ if (backToModel) {
             */
 
             modelRotationEnabled = true;
+            controls.autoRotate = true;
 
             selectedObject = null;
 
             cameraAnimating = false;
+
+            detailActive = false;
+            burstStart = null;
 
             if (carModel) {
                 carModel.traverse((object) => {
@@ -1082,7 +1637,7 @@ if (backToModel) {
             */
 
             decomposeButton.style.display =
-                "block";
+                "inline-flex";
 
 
             if (modelHint) {
@@ -1124,6 +1679,8 @@ if (closeDetail) {
                     "none";
 
             }
+
+            detailActive = false;
 
             /*
                Torniamo ai componenti
@@ -1195,6 +1752,8 @@ window.addEventListener(
             fitCameraToCar();
         }
 
+        resizeDetailViewer();
+
     }
 );
 
@@ -1211,14 +1770,77 @@ function animate() {
        ROTAZIONE AUTOMATICA
        ===================================================== */
 
-    if (
-        carModel &&
-        modelRotationEnabled
-    ) {
+    const elapsed = clock.getElapsedTime();
 
-        carModel.rotation.y += 0.003;
+    /* Movimento di camera morbido: ingresso (dolly) + leggero respiro */
 
+    if (!reducedMotion && carModel) {
+
+        let zoom = 1;
+
+        if (introStart !== null) {
+
+            const p = Math.min((elapsed - introStart) / 2.6, 1);
+
+            zoom = 0.62 + 0.38 * (1 - Math.pow(1 - p, 4));
+
+            if (p >= 1) introStart = null;
+
+        } else {
+
+            zoom = 1 + Math.sin(elapsed * 0.5) * 0.02;
+        }
+
+        controls.target.y = baseTargetY + Math.sin(elapsed * 0.35) * 0.05;
+
+        /* Onda rossa e lampo di luce alla scomposizione */
+
+        if (burstStart !== null) {
+
+            const b = (elapsed - burstStart) / 1.4;
+
+            if (b < 1) {
+                zoom *= 1 + Math.sin(b * Math.PI) * 0.12;
+                burstLight.intensity = Math.sin(b * Math.PI) * 60;
+                burstLight.position.set(0, 1.2, 0);
+
+                if (stageRing) {
+                    const r = stageRing.userData.radius * (0.15 + b * 1.1);
+                    stageRing.scale.set(r, r, 1);
+                    stageRing.material.opacity = (1 - b) * 0.9;
+                }
+            } else {
+                burstLight.intensity = 0;
+
+                if (stageRing) stageRing.material.opacity = 0;
+
+                burstStart = null;
+            }
+        }
+
+        if (Math.abs(camera.zoom - zoom) > 0.0001) {
+            camera.zoom = zoom;
+            camera.updateProjectionMatrix();
+        }
     }
+
+    controls.update();
+
+    if (detailActive && detailPivot) {
+        detailPivot.rotation.y += 0.008;
+
+        if (detailBuilt) {
+            try {
+                detailBuilt.userData.update(elapsed);
+            } catch (error) {
+                console.warn("Animazione del componente non riuscita:", error);
+                detailBuilt = null;
+            }
+        }
+
+        detailRenderer.render(detailScene, detailCamera);
+    }
+
 
     /* =====================================================
        ANIMAZIONE CAMERA
@@ -1231,9 +1853,7 @@ function animate() {
             0.06
         );
 
-        camera.lookAt(
-            cameraLookTarget
-        );
+        controls.target.copy(cameraLookTarget);
 
         /*
            Quando siamo abbastanza vicini
