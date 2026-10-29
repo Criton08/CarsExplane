@@ -438,7 +438,7 @@ renderer.setSize(
     threeContainer.clientHeight
 );
 
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false;
 
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -497,7 +497,7 @@ mainLight.position.set(
     6
 );
 
-mainLight.castShadow = true;
+mainLight.castShadow = false;
 
 mainLight.shadow.mapSize.set(1024, 1024);
 mainLight.shadow.bias = -0.0004;
@@ -809,15 +809,7 @@ loader.load(
 
             if (object.isMesh) {
 
-                object.castShadow = true;
-
-                object.receiveShadow = true;
-
-                if (object.material) {
-
-                    object.material.needsUpdate = true;
-
-                }
+                object.frustumCulled = true;
 
             }
 
@@ -1242,6 +1234,7 @@ function initDetailViewer() {
     detailRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     detailRenderer.toneMappingExposure = 1.05;
     detailViewer.appendChild(detailRenderer.domElement);
+    observeDetailViewer();
 
     detailScene = new THREE.Scene();
     detailCamera = new THREE.PerspectiveCamera(35, 1, 0.01, 1000);
@@ -1313,6 +1306,16 @@ function initDetailViewer() {
 
     detailStage.visible = false;
     detailScene.add(detailStage);
+}
+
+let detailObserver = null;
+
+function observeDetailViewer() {
+
+    if (detailObserver || !detailViewer || !("ResizeObserver" in window)) return;
+
+    detailObserver = new ResizeObserver(() => resizeDetailViewer());
+    detailObserver.observe(detailViewer);
 }
 
 function resizeDetailViewer() {
@@ -1418,7 +1421,22 @@ function showDetailModel(id) {
     detailViewer.style.display = "block";
     if (detailPlaceholder) detailPlaceholder.style.display = "none";
 
-    const box = new THREE.Box3().setFromObject(group);
+    /* Ingombro: unione dei box su un ciclo di animazione, così il pezzo resta centrato mentre si muove */
+
+    const update = built && built.userData && typeof built.userData.update === "function"
+        ? built.userData.update
+        : null;
+
+    const box = new THREE.Box3();
+    const sample = new THREE.Box3();
+
+    for (let i = 0; i < (update ? 12 : 1); i++) {
+        if (update) update(i * 0.5);
+        box.union(sample.setFromObject(group));
+    }
+
+    if (update) update(0);
+
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
 
@@ -1431,10 +1449,15 @@ function showDetailModel(id) {
 
     resizeDetailViewer();
 
-    const maxSize = Math.max(size.x, size.y, size.z) || 1;
-    const distance = maxSize / (2 * Math.tan((detailCamera.fov * Math.PI) / 360)) * 1.5;
+    /* Distanza: la sfera che contiene il pezzo deve stare nel campo visivo sia in altezza sia in larghezza */
 
-    detailCamera.position.set(distance * 0.9, distance * 0.45, distance);
+    const radius = Math.max(size.length() / 2, 0.01);
+    const vFov = (detailCamera.fov * Math.PI) / 180;
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * detailCamera.aspect);
+    const maxSize = Math.max(size.x, size.y, size.z) || 1;
+    const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.05;
+
+    detailCamera.position.set(distance * 0.55, distance * 0.3, distance * 0.78);
     detailCamera.near = distance / 100;
     detailCamera.far = distance * 100;
     detailCamera.lookAt(0, 0, 0);
@@ -1443,9 +1466,9 @@ function showDetailModel(id) {
     /* Piedistallo sotto il componente */
 
     if (detailStage) {
-        const radius = Math.max(size.x, size.z, maxSize * 0.6) * 1.15;
+        const stageRadius = Math.max(size.x, size.z, maxSize * 0.6) * 1.15;
 
-        detailStage.scale.set(radius, 1, radius);
+        detailStage.scale.set(stageRadius, 1, stageRadius);
         detailStage.position.y = -size.y / 2 - maxSize * 0.04;
         detailStage.visible = true;
     }
@@ -1496,85 +1519,6 @@ function highlightModelPart(componentId) {
         }
 
     });
-
-
-    /* =====================================================
-       CERCA SOLO LE RUOTE
-       ===================================================== */
-
-    if (componentId !== "wheels") {
-        return;
-    }
-
-    const wheelKeywords = [
-        "wheel",
-        "tire",
-        "tyre",
-        "ruota",
-        "pneumatic"
-    ];
-
-    let wheelsFound = 0;
-
-
-    carModel.traverse((object) => {
-
-        if (!object.isMesh || !object.material) {
-            return;
-        }
-
-        const objectName =
-            (object.name || "").toLowerCase();
-
-        const isWheel =
-            wheelKeywords.some(term =>
-                objectName.includes(term)
-            );
-
-        if (!isWheel) {
-            return;
-        }
-
-
-        /* =================================================
-           SALVA MATERIALE ORIGINALE
-           ================================================= */
-
-        object.userData.originalMaterial =
-            object.material;
-
-
-        /* =================================================
-           CREA COPIA DEL MATERIALE
-           ================================================= */
-
-        object.material =
-            object.material.clone();
-
-
-        /* =================================================
-           ROSSO
-           ================================================= */
-
-        if (object.material.emissive) {
-
-            object.material.emissive =
-                new THREE.Color(0xff0000);
-
-            object.material.emissiveIntensity = 1.5;
-
-        }
-
-
-        wheelsFound++;
-
-    });
-
-
-    console.log(
-        "Ruote evidenziate:",
-        wheelsFound
-    );
 
 }
 

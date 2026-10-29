@@ -28,6 +28,30 @@
         }
     }
     </script>
+
+    <!-- Precaricamento: modello 3D e moduli, scaricati in parallelo -->
+    <script>
+        (function () {
+            var id = new URLSearchParams(location.search).get("car") || "01";
+
+            if (!/^0[1-6]$/.test(id)) return;
+
+            var link = document.createElement("link");
+
+            link.rel = "preload";
+            link.as = "fetch";
+            link.crossOrigin = "anonymous";
+            link.href = "models/vehicle" + id + ".glb";
+
+            document.head.appendChild(link);
+        })();
+    </script>
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js">
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js">
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js">
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/environments/RoomEnvironment.js">
+    <link rel="modulepreload" href="script.js">
+
 </head>
 
 <body>
