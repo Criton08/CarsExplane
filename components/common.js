@@ -4,8 +4,10 @@ import * as THREE from "three";
    UTILITY
    ========================================================= */
 
+/* MeshPhysicalMaterial: permette il trasparente (clearcoat) sulle parti verniciate, vedi realism.js */
+
 export function mat(color, metalness = 0.45, roughness = 0.45, extra = {}) {
-    return new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
+    return new THREE.MeshPhysicalMaterial({ color, metalness, roughness, ...extra });
 }
 
 export function mesh(geometry, material, x = 0, y = 0, z = 0) {
@@ -19,7 +21,7 @@ export function mesh(geometry, material, x = 0, y = 0, z = 0) {
 export function bar(a, b, radius, material) {
     const dir = new THREE.Vector3().subVectors(b, a);
     const m = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, dir.length(), 14),
+        new THREE.CylinderGeometry(radius, radius, dir.length(), 24),
         material
     );
 
@@ -62,7 +64,7 @@ export function spring(a, b, radius, turns, tube, material) {
     const curve = new THREE.CatmullRomCurve3(points);
 
     return new THREE.Mesh(
-        new THREE.TubeGeometry(curve, steps * 2, tube, 8, false),
+        new THREE.TubeGeometry(curve, steps * 2, tube, 12, false),
         material
     );
 }
@@ -73,7 +75,7 @@ export function pipe(points, radius, material) {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
 
     return new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 40, radius, 8, false),
+        new THREE.TubeGeometry(curve, 64, radius, 14, false),
         material
     );
 }

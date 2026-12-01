@@ -1224,6 +1224,56 @@ const legendBox = document.getElementById("viewerLegend");
 const legendName = document.getElementById("legendName");
 const legendInfo = document.getElementById("legendInfo");
 
+let detailKey = null;
+
+/* Stanza scura con pannelli luminosi (softbox), usata solo per i riflessi */
+
+function buildStudioEnvironment() {
+
+    const env = new THREE.Scene();
+    const roomGeo = new THREE.BoxGeometry(1, 1, 1);
+    const room = new THREE.Mesh(
+        roomGeo,
+        new THREE.MeshBasicMaterial({ color: 0x3a3e46, side: THREE.BackSide })
+    );
+
+    room.scale.set(20, 12, 20);
+    room.position.y = 4;
+    env.add(room);
+
+    /* Pavimento più scuro: i metalli riflettono un orizzonte credibile */
+
+    const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 20),
+        new THREE.MeshBasicMaterial({ color: 0x121317 })
+    );
+
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1.9;
+    env.add(floor);
+
+    const panels = [
+        /* [x, y, z, larghezza, altezza, intensità, colore] */
+        [0, 9.5, 0, 9, 5, 7, 0xffffff],
+        [-9.5, 3, 1, 2, 7, 4, 0xdfe8ff],
+        [9.5, 3, -1, 2, 7, 3.5, 0xfff0e0],
+        [0, 2.5, 9.5, 7, 2.2, 2.2, 0xffffff],
+        [-3, 1.5, -9.5, 4, 1.2, 2.5, 0xff4a3a]
+    ];
+
+    panels.forEach((pn) => {
+        const material = new THREE.MeshBasicMaterial({ color: pn[6], side: THREE.DoubleSide });
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(pn[3], pn[4]), material);
+
+        material.color.multiplyScalar(pn[5]);
+        panel.position.set(pn[0], pn[1], pn[2]);
+        panel.lookAt(0, 0, 0);
+        env.add(panel);
+    });
+
+    return env;
+}
+
 function initDetailViewer() {
 
     if (detailRenderer || !detailViewer) return;
@@ -1232,33 +1282,41 @@ function initDetailViewer() {
     detailRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     detailRenderer.outputColorSpace = THREE.SRGBColorSpace;
     detailRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-    detailRenderer.toneMappingExposure = 1.05;
+    detailRenderer.toneMappingExposure = 1.1;
+    detailRenderer.shadowMap.enabled = true;
+    detailRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
     detailViewer.appendChild(detailRenderer.domElement);
     observeDetailViewer();
 
     detailScene = new THREE.Scene();
     detailCamera = new THREE.PerspectiveCamera(35, 1, 0.01, 1000);
 
-    /* Environment map per riflessi realistici */
+    /* Environment da studio fotografico: riflessi netti dei softbox sui metalli */
 
     const detailPmrem = new THREE.PMREMGenerator(detailRenderer);
 
-    detailScene.environment = detailPmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    detailScene.environmentIntensity = 0.85;
+    detailScene.environment = detailPmrem.fromScene(buildStudioEnvironment(), 0.02).texture;
+    detailScene.environmentIntensity = 1.0;
+    detailPmrem.dispose();
 
-    /* Luci a tre punti */
+    /* Luci a tre punti: la principale proietta le ombre (inquadrata in showDetailModel) */
 
-    detailScene.add(new THREE.AmbientLight(0xffffff, 0.3));
+    detailScene.add(new THREE.HemisphereLight(0xdfe6f2, 0x15171b, 0.25));
 
-    const key = new THREE.DirectionalLight(0xfff1e0, 2.8);
-    key.position.set(5, 8, 6);
-    detailScene.add(key);
+    detailKey = new THREE.DirectionalLight(0xfff1e0, 2.6);
+    detailKey.position.set(5, 8, 6);
+    detailKey.castShadow = true;
+    detailKey.shadow.mapSize.set(2048, 2048);
+    detailKey.shadow.radius = 4;
+    detailKey.shadow.bias = -0.0004;
+    detailScene.add(detailKey);
+    detailScene.add(detailKey.target);
 
-    const fill = new THREE.DirectionalLight(0x9db8ff, 1.2);
+    const fill = new THREE.DirectionalLight(0x9db8ff, 0.8);
     fill.position.set(-6, 3, 4);
     detailScene.add(fill);
 
-    const rim = new THREE.DirectionalLight(0xff3b30, 3);
+    const rim = new THREE.DirectionalLight(0xff3b30, 1.6);
     rim.position.set(-3, 4, -8);
     detailScene.add(rim);
 
@@ -1303,6 +1361,18 @@ function initDetailViewer() {
     detailRing.rotation.x = -Math.PI / 2;
     detailRing.position.y = 0.003;
     detailStage.add(detailRing);
+
+    /* Piano trasparente che riceve solo l'ombra del pezzo */
+
+    const shadowCatcher = new THREE.Mesh(
+        new THREE.CircleGeometry(1.4, 64),
+        new THREE.ShadowMaterial({ opacity: 0.55, depthWrite: false })
+    );
+
+    shadowCatcher.rotation.x = -Math.PI / 2;
+    shadowCatcher.position.y = 0.004;
+    shadowCatcher.receiveShadow = true;
+    detailStage.add(shadowCatcher);
 
     detailStage.visible = false;
     detailScene.add(detailStage);
@@ -1469,8 +1539,26 @@ function showDetailModel(id) {
         const stageRadius = Math.max(size.x, size.z, maxSize * 0.6) * 1.15;
 
         detailStage.scale.set(stageRadius, 1, stageRadius);
-        detailStage.position.y = -size.y / 2 - maxSize * 0.04;
+        detailStage.position.y = -size.y / 2 - maxSize * 0.01;
         detailStage.visible = true;
+    }
+
+    /* Ombre: camera della luce principale stretta sulla sfera del pezzo (massima definizione) */
+
+    if (detailKey) {
+        const shadowCam = detailKey.shadow.camera;
+        const r = radius * 1.05;
+
+        detailKey.position.set(5, 8, 6).normalize().multiplyScalar(radius * 4);
+        detailKey.target.position.set(0, 0, 0);
+        shadowCam.left = -r;
+        shadowCam.right = r;
+        shadowCam.top = r;
+        shadowCam.bottom = -r;
+        shadowCam.near = radius * 0.5;
+        shadowCam.far = radius * 9;
+        shadowCam.updateProjectionMatrix();
+        detailKey.shadow.normalBias = radius * 0.006;
     }
 
     /* Riferimento al gruppo costruito: eventuale animazione interna */
