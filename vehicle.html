@@ -324,6 +324,53 @@
 
             </div>
 
+
+            <!-- =================================================
+                 STRUMENTI (solo scheda "Motore")
+                 Quadranti generati da script.js
+            ================================================== -->
+
+            <div class="engine-dash" id="engineDash" hidden>
+
+                <div class="dash-body" id="dashBody">
+
+                    <div class="gauge" id="speedGauge">
+                        <svg viewBox="0 0 200 200" aria-hidden="true"></svg>
+                        <div class="gauge-readout">
+                            <strong id="speedValue">0</strong>
+                            <span>km/h</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-center">
+
+                        <div class="shift-lights" id="shiftLights" aria-hidden="true"></div>
+
+                        <div class="dash-gear-box">
+                            <span class="dash-label">Marcia</span>
+                            <strong class="dash-gear" id="dashGear">N</strong>
+                        </div>
+
+                        <button type="button" class="dash-throttle" id="dashThrottle">
+                            <span>Gas</span>
+                        </button>
+
+                        <span class="dash-hint"><kbd>W</kbd> tieni premuto</span>
+
+                    </div>
+
+                    <div class="gauge" id="tachGauge">
+                        <svg viewBox="0 0 200 200" aria-hidden="true"></svg>
+                        <div class="gauge-readout">
+                            <strong id="tachValue">0</strong>
+                            <span>giri/min</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
         </section>
 
     </section>
