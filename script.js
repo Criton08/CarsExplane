@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { buildComponent } from "./components3d.js";
+import { createEngineSound } from "./engineSound.js";
 
 /* =========================================================
    HERO - SLIDER IMMAGINI
@@ -22,21 +22,21 @@ const vehicles = {
         suspension: "Schema a quadrilateri sovrapposti, tipico delle supercar a trazione posteriore.",
         brakes: "Impianto frenante ad alte prestazioni con dischi di grande diametro e pinze ad alta rigidità.",
         body: "Struttura in fibra di carbonio con pannelli di carrozzeria lavorati a mano."
-    }, year: "2023", engine: "V6 3.0 biturbo", model: "models/vehicle01.glb", build: { cyl: 6, bank: 90, turbos: 2, accent: 0xd0021b, gears: 6, trans: "dct", spokes: 5 } },
+    }, year: "2023", engine: "V6 3.0 biturbo", model: "models/vehicle01.glb", build: { cyl: 6, bank: 90, turbos: 2, vmax: 333, accent: 0xd0021b, gears: 6, trans: "dct", spokes: 5 } },
     "02": { brand: "Maserati", name: "MC20", tagline: "La rinascita sportiva di Maserati.", description: "La Maserati MC20 segna il ritorno del Tridente ai vertici delle supercar. Il nome sta per Maserati Corse 2020 e rappresenta un nuovo inizio: una vettura progettata a Modena, con un'impronta tecnica molto vicina al mondo delle competizioni.\n\nIl cuore è il V6 Nettuno, un 3,0 litri biturbo sviluppato internamente, tra i primi motori stradali con precamera di combustione derivata dalla Formula 1. Lo accompagnano un monoscocca in fibra di carbonio, un peso contenuto e un cambio a doppia frizione a otto rapporti.", details: {
         engine: "V6 Nettuno 3,0 litri biturbo con precamera di combustione, circa 630 CV.",
         transmission: "Cambio a doppia frizione a otto rapporti, trazione posteriore.",
         suspension: "Sospensioni a quadrilateri sovrapposti su tutti e quattro gli angoli.",
         brakes: "Impianto Brembo con dischi in carboceramica disponibili a richiesta.",
         body: "Monoscocca in fibra di carbonio, la base della leggerezza e della rigidità."
-    }, year: "2020", engine: "V6 3.0 biturbo Nettuno", model: "models/vehicle02.glb", build: { cyl: 6, bank: 90, turbos: 2, accent: 0x1f5bd6, gears: 8, trans: "dct", spokes: 10 } },
+    }, year: "2020", engine: "V6 3.0 biturbo Nettuno", model: "models/vehicle02.glb", build: { cyl: 6, bank: 90, turbos: 2, vmax: 325, accent: 0x1f5bd6, gears: 8, trans: "dct", spokes: 10 } },
     "03": { brand: "Pagani", name: "Utopia", tagline: "Arte e ingegneria senza compromessi.", description: "La Pagani Utopia è l'ultima creazione di Horacio Pagani, pensata per chi cerca un'auto rara, sonora e fatta a mano. Ogni dettaglio, dalle bocchette in metallo agli strumenti dell'abitacolo, viene lavorato con una cura vicina alla gioielleria.\n\nMonta un V12 biturbo di 6,0 litri di origine AMG, con una scelta controcorrente: un cambio manuale a sette marce disponibile accanto all'automatico. Il telaio unisce fibra di carbonio e titanio per ottenere leggerezza e rigidità, in una carrozzeria dalle forme ispirate al design italiano classico.", details: {
         engine: "V12 6,0 litri biturbo, circa 864 CV, sviluppato con la collaborazione di AMG.",
         transmission: "Cambio manuale a sette marce oppure automatico a sette rapporti.",
         suspension: "Sospensioni a quadrilateri sovrapposti con ammortizzatori ad alte prestazioni.",
         brakes: "Dischi carboceramici di grandi dimensioni con pinze a più pistoncini.",
         body: "Monoscocca in carbonio e titanio, con lavorazioni artigianali a mano."
-    }, year: "2022", engine: "V12 6.0 biturbo", model: "models/vehicle03.glb", build: { cyl: 12, bank: 60, turbos: 2, accent: 0xc9a227, gears: 7, trans: "manual", spokes: 6 } },
+    }, year: "2022", engine: "V12 6.0 biturbo", model: "models/vehicle03.glb", build: { cyl: 12, bank: 60, turbos: 2, vmax: 350, accent: 0xc9a227, gears: 7, trans: "manual", spokes: 6 } },
     "04": { brand: "Lamborghini", name: "Revuelto", tagline: "Il primo V12 ibrido plug-in di Lamborghini.", description: "La Lamborghini Revuelto è la prima supercar di serie ibrida plug-in del marchio di Sant'Agata Bolognese. Sostituisce l'Aventador e inaugura una nuova era: il V12 non scompare, ma viene affiancato da componenti elettrici per aumentare prestazioni ed efficienza.\n\nIl motore termico è un V12 aspirato di 6,5 litri, accoppiato a tre motori elettrici e a un cambio a doppia frizione a otto rapporti. La potenza combinata supera i 1000 CV, con trazione integrale, modalità di guida che vanno dall'uso elettrico alla pista e una struttura in fibra di carbonio.", details: {
         engine: "V12 6,5 litri aspirato, in posizione posteriore, con tre motori elettrici: potenza totale di circa 1015 CV.",
         transmission: "Doppia frizione a otto rapporti con trazione integrale.",
@@ -44,21 +44,21 @@ const vehicles = {
         brakes: "Dischi carboceramici con recupero di energia in frenata grazie al sistema ibrido.",
         electrical: "Sistema ibrido plug-in con batteria ad alta tensione e tre motori elettrici.",
         body: "Telaio monoscocca in fibra di carbonio con struttura anteriore in alluminio."
-    }, year: "2023", engine: "V12 6.5 ibrido plug-in", model: "models/vehicle04.glb", build: { cyl: 12, bank: 60, turbos: 0, hybrid: true, accent: 0xd9c400, gears: 8, trans: "dct", spokes: 5 } },
+    }, year: "2023", engine: "V12 6.5 ibrido plug-in", model: "models/vehicle04.glb", build: { cyl: 12, bank: 60, turbos: 0, hybrid: true, vmax: 350, accent: 0xd9c400, gears: 8, trans: "dct", spokes: 5 } },
     "05": { brand: "Lexus", name: "LFA", tagline: "Una supercar nata per essere ascoltata.", description: "La Lexus LFA è un caso unico nella storia del marchio: una supercar sviluppata in circa un decennio, prodotta in soli 500 esemplari e costruita con ampio uso di fibra di carbonio. Per realizzarla, Toyota ha creato un telaio in materiale composito in un proprio reparto interno.\n\nIl motore è un V10 aspirato di 4,8 litri progettato per salire di giri in modo fulmineo, tanto che il contagiri è digitale. Il suo suono, messo a punto con la collaborazione di Yamaha, è diventato leggenda tra gli appassionati e ancora oggi è uno degli elementi più apprezzati della vettura.", details: {
         engine: "V10 4,8 litri aspirato, circa 560 CV, con un regime di rotazione molto alto.",
         transmission: "Cambio sequenziale robotizzato a sei rapporti montato al posteriore, trazione posteriore.",
         suspension: "Sospensioni a quadrilateri sovrapposti con taratura sportiva.",
         brakes: "Freni carboceramici con pinze ad alte prestazioni.",
         body: "Telaio e carrozzeria in plastica rinforzata con fibra di carbonio (CFRP)."
-    }, year: "2009", engine: "V10 4.8 aspirato", model: "models/vehicle05.glb", build: { cyl: 10, bank: 72, turbos: 0, accent: 0xff7a00, gears: 6, trans: "amt", spokes: 10 } },
+    }, year: "2009", engine: "V10 4.8 aspirato", model: "models/vehicle05.glb", build: { cyl: 10, bank: 72, turbos: 0, vmax: 325, accent: 0xff7a00, gears: 6, trans: "amt", spokes: 10 } },
     "06": { brand: "Ferrari", name: "SP3 Daytona", tagline: "Un V12 aspirato con carrozzeria targa.", description: "La Ferrari Daytona SP3 appartiene alla serie Icona, vetture a tiratura limitata che reinterpretano lo spirito dei prototipi sportivi del passato. Il nome ricorda la tripletta Ferrari alla 24 Ore di Daytona del 1967.\n\nÈ una barchetta a tetto targa con un V12 aspirato di 6,5 litri collocato dietro l'abitacolo, derivato da quello della 812 Competizione. Telaio in carbonio, cambio a doppia frizione a sette rapporti e un'aerodinamica integrata nella carrozzeria completano un progetto pensato per emozionare più che per fare numeri.", details: {
         engine: "V12 6,5 litri aspirato, circa 840 CV, derivato dalla famiglia dei V12 Ferrari.",
         transmission: "Doppia frizione a sette rapporti, trazione posteriore.",
         suspension: "Sospensioni a quadrilateri sovrapposti con ammortizzatori a controllo elettronico.",
         brakes: "Impianto frenante carboceramico con pinze monoblocco.",
         body: "Telaio in fibra di carbonio con tetto targa rimovibile."
-    }, year: "2021", engine: "V12 6.5 aspirato", model: "models/vehicle06.glb", build: { cyl: 12, bank: 65, turbos: 0, accent: 0xe10600, gears: 7, trans: "dct", spokes: 5 } }
+    }, year: "2021", engine: "V12 6.5 aspirato", model: "models/vehicle06.glb", build: { cyl: 12, bank: 65, turbos: 0, vmax: 340, accent: 0xe10600, gears: 7, trans: "dct", spokes: 5 } }
 };
 
 if (!vehicles[carId]) {
@@ -453,8 +453,10 @@ threeContainer.appendChild(renderer.domElement);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.9;
+/* Studio fotografico con softbox (vedi buildStudioEnvironment): riflessi netti e lunghi sulla vernice */
+
+scene.environment = pmrem.fromScene(buildStudioEnvironment(), 0.02).texture;
+scene.environmentIntensity = 1.0;
 
 
 /* =========================================================
@@ -721,6 +723,31 @@ if (threeContainer.parentElement) {
    CARICAMENTO GLB
    ========================================================= */
 
+/* Alcuni modelli esportano i vetri come materiale opaco (bianco, ruvido):
+   li trasformiamo in vetro fumé trasparente e lucido. I vetri già trasparenti restano come sono. */
+
+function fixOpaqueGlass(material, done) {
+
+    if (!material || done.has(material)) return;
+
+    done.add(material);
+
+    if (!/glass/i.test(material.name || "")) return;
+    if (material.transparent || material.transmission > 0 || material.map) return;
+
+    const hsl = material.color.getHSL({ h: 0, s: 0, l: 0 });
+    const tinted = hsl.s > 0.3;
+
+    if (!tinted) material.color.setHex(0x14181d);
+
+    material.transparent = true;
+    material.opacity = tinted ? 0.72 : 0.38;
+    material.roughness = 0.04;
+    material.metalness = 0;
+    material.depthWrite = false;
+    material.needsUpdate = true;
+}
+
 const loader = new GLTFLoader();
 
 loader.load(
@@ -805,11 +832,15 @@ loader.load(
            MATERIALI E OMBRE
            --------------------------------------------- */
 
+        const fixedGlass = new Set();
+
         carModel.traverse((object) => {
 
             if (object.isMesh) {
 
                 object.frustumCulled = true;
+
+                [].concat(object.material).forEach((material) => fixOpaqueGlass(material, fixedGlass));
 
             }
 
@@ -979,7 +1010,10 @@ function fitCameraToCar() {
     );
 
 
+    /* Target un po' sotto il centro: l'auto sale nell'inquadratura e non finisce sotto il pulsante "Scomponi" */
+
     controls.target.copy(center);
+    controls.target.y -= size.y * 0.22;
     controls.update();
 
 
@@ -1219,6 +1253,9 @@ let detailPivot = null;
 let detailActive = false;
 let detailBuilt = null;
 let detailStage = null;
+let detailId = null;
+let detailTime = 0;
+let detailLastElapsed = 0;
 
 const legendBox = document.getElementById("viewerLegend");
 const legendName = document.getElementById("legendName");
@@ -1447,6 +1484,12 @@ function showDetailModel(id) {
 
     detailActive = false;
     detailBuilt = null;
+    detailId = id;
+
+    /* Contagiri e tachimetro solo sulla scheda "Motore" */
+    const dash = document.getElementById("engineDash");
+
+    if (dash) dash.hidden = id !== "engine";
 
     if (legendBox) legendBox.classList.remove("visible");
     if (detailStage) detailStage.visible = false;
@@ -1519,13 +1562,14 @@ function showDetailModel(id) {
 
     resizeDetailViewer();
 
-    /* Distanza: la sfera che contiene il pezzo deve stare nel campo visivo sia in altezza sia in larghezza */
+    /* Distanza: la sfera che contiene il pezzo deve stare nel campo visivo sia in altezza sia in larghezza.
+       Fattore < 1: la sfera sul box è larga, il pezzo reale resta comunque dentro e riempie meglio il riquadro */
 
     const radius = Math.max(size.length() / 2, 0.01);
     const vFov = (detailCamera.fov * Math.PI) / 180;
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * detailCamera.aspect);
     const maxSize = Math.max(size.x, size.y, size.z) || 1;
-    const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.05;
+    const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 0.88;
 
     detailCamera.position.set(distance * 0.55, distance * 0.3, distance * 0.78);
     detailCamera.near = distance / 100;
@@ -1571,7 +1615,11 @@ function showDetailModel(id) {
 
     if (legendBox) {
         if (legendName) legendName.textContent = component ? component.title : "Componente";
-        if (legendInfo) legendInfo.textContent = detailBuilt ? "Modello animato" : "Modello 3D";
+        if (legendInfo) {
+            legendInfo.textContent = id === "engine"
+                ? "Tieni premuto W per avviare e dare gas"
+                : detailBuilt ? "Modello animato" : "Modello 3D";
+        }
 
         legendBox.classList.remove("visible");
         void legendBox.offsetWidth;
@@ -1791,6 +1839,305 @@ window.addEventListener(
 
 
 /* =========================================================
+   SUONO DEL MOTORE (tasto W sulla scheda "Motore")
+   Premuto = avviamento e gas, rilasciato = minimo.
+   Registrazioni reali da sounds/auto<N>/ (idle.mp3, rev.mp3, start.mp3, stop.mp3);
+   se mancano, il suono è sintetizzato in base al motore dell'auto (engineSound.js).
+   ========================================================= */
+
+const engineSound = createEngineSound(vehicle.build, `sounds/${autoFolder}`);
+
+function isTypingTarget(target) {
+    return target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+}
+
+window.addEventListener("keydown", (event) => {
+
+    if (event.code !== "KeyW" || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isTypingTarget(event.target)) return;
+    if (!detailActive || detailId !== "engine") return;
+
+    engineSound.press();
+});
+
+window.addEventListener("keyup", (event) => {
+    if (event.code === "KeyW") engineSound.release();
+});
+
+/* Finestra in secondo piano: niente gas bloccato né motore acceso */
+
+window.addEventListener("blur", () => engineSound.release());
+
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) engineSound.stop();
+});
+
+
+/* =========================================================
+   STRUMENTI: CONTAGIRI E TACHIMETRO (scheda "Motore")
+   Quadranti SVG generati qui; le lancette leggono giri e
+   velocità simulati da engineSound a ogni fotogramma.
+   ========================================================= */
+
+const engineDash = document.getElementById("engineDash");
+const dashBody = document.getElementById("dashBody");
+const dashGear = document.getElementById("dashGear");
+const dashThrottle = document.getElementById("dashThrottle");
+
+const GAUGE_START = 135;        /* gradi: in basso a sinistra */
+const GAUGE_SWEEP = 270;        /* fino in basso a destra */
+
+function gaugePoint(r, deg) {
+    const a = (deg * Math.PI) / 180;
+    return [100 + r * Math.cos(a), 100 + r * Math.sin(a)];
+}
+
+function gaugeArc(r, from, to) {
+    const [x0, y0] = gaugePoint(r, from);
+    const [x1, y1] = gaugePoint(r, to);
+    const large = to - from > 180 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+/* max: fondo scala; major/minor: passo delle tacche; label: testo della tacca;
+   danger: valore da cui parte la zona rossa (null = nessuna); id: prefisso univoco */
+
+function buildGauge(container, opts) {
+
+    const svg = container.querySelector("svg");
+    const id = opts.id;
+    const end = GAUGE_START + GAUGE_SWEEP;
+    const angleOf = (v) => GAUGE_START + (clampValue(v, 0, opts.max) / opts.max) * GAUGE_SWEEP;
+    let html = "";
+
+    /* Sfumature: cornice metallica, quadrante scuro con vignettatura,
+       arco di avanzamento che scalda verso il rosso, bagliore della lancetta */
+
+    html += `<defs>
+        <linearGradient id="${id}-bezel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#6b7480"/>
+            <stop offset="0.45" stop-color="#1b2027"/>
+            <stop offset="1" stop-color="#454d58"/>
+        </linearGradient>
+        <radialGradient id="${id}-face" cx="0.5" cy="0.42" r="0.6">
+            <stop offset="0" stop-color="#1b222c"/>
+            <stop offset="0.75" stop-color="#0b0e13"/>
+            <stop offset="1" stop-color="#050608"/>
+        </radialGradient>
+        <linearGradient id="${id}-fill" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="180" y2="0">
+            <stop offset="0" stop-color="#ffb3ad"/>
+            <stop offset="0.6" stop-color="#ff5a4f"/>
+            <stop offset="1" stop-color="#ff1f12"/>
+        </linearGradient>
+        <linearGradient id="${id}-well" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#000" stop-opacity="0.95"/>
+            <stop offset="0.55" stop-color="#000" stop-opacity="0.2"/>
+            <stop offset="1" stop-color="#8a94a3" stop-opacity="0.35"/>
+        </linearGradient>
+        <linearGradient id="${id}-glass" x1="0" y1="0" x2="0.35" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.2"/>
+            <stop offset="0.55" stop-color="#fff" stop-opacity="0.04"/>
+            <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="${id}-shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="1.6"/>
+        </filter>
+        <filter id="${id}-glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2.2" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+    </defs>`;
+
+    html += `<circle cx="100" cy="100" r="99" fill="url(#${id}-bezel)"/>`;
+    html += `<circle cx="100" cy="100" r="94" fill="url(#${id}-face)"/>`;
+    html += `<circle class="gauge-rim" cx="100" cy="100" r="93.5"/>`;
+    html += `<circle cx="100" cy="100" r="91" fill="none" stroke="url(#${id}-well)" stroke-width="5"/>`;
+
+    html += `<path class="gauge-track" d="${gaugeArc(84, GAUGE_START, end)}"/>`;
+
+    if (opts.danger !== null) {
+        html += `<path class="gauge-danger" d="${gaugeArc(84, angleOf(opts.danger), end)}"/>`;
+    }
+
+    html += `<path class="gauge-fill" stroke="url(#${id}-fill)" filter="url(#${id}-glow)" pathLength="100" stroke-dasharray="0 1000" d="${gaugeArc(84, GAUGE_START, end)}"/>`;
+
+    /* Tacche: grandi sui valori principali, medie a metà, piccole le altre */
+
+    for (let v = 0; v <= opts.max + 0.001; v += opts.minor) {
+
+        const major = Math.abs(v / opts.major - Math.round(v / opts.major)) < 0.001;
+        const half = !major && Math.abs((2 * v) / opts.major - Math.round((2 * v) / opts.major)) < 0.001;
+        const a = angleOf(v);
+        const [x0, y0] = gaugePoint(major ? 68 : half ? 72 : 75, a);
+        const [x1, y1] = gaugePoint(79, a);
+        const hot = opts.danger !== null && v >= opts.danger;
+        const cls = `gauge-tick${major ? " is-major" : half ? " is-half" : ""}${hot ? " is-hot" : ""}`;
+
+        html += `<line class="${cls}" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`;
+
+        if (major) {
+            const [lx, ly] = gaugePoint(56, a);
+            html += `<text class="gauge-label${hot ? " is-hot" : ""}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}">${opts.label(v)}</text>`;
+        }
+    }
+
+    if (opts.unit) html += `<text class="gauge-unit" x="100" y="72">${opts.unit}</text>`;
+
+    /* Lancetta affusolata con contrappeso, ruota attorno al centro */
+
+    html += `<g class="gauge-needle-shadow" filter="url(#${id}-shadow)">
+        <polygon points="84,100 100,96.6 176,99.4 179,100 176,100.6 100,103.4"/>
+    </g>`;
+    html += `<g class="gauge-needle" filter="url(#${id}-glow)">
+        <polygon points="84,100 100,96.6 176,99.4 179,100 176,100.6 100,103.4"/>
+    </g>`;
+    html += `<circle class="gauge-cap" cx="100" cy="100" r="9"/>`;
+    html += `<circle class="gauge-cap-dot" cx="100" cy="100" r="3"/>`;
+
+    /* Riflesso del vetro: falce chiara in alto a sinistra */
+
+    html += `<path class="gauge-glass" fill="url(#${id}-glass)" d="M 14 100 A 86 86 0 0 1 186 100 A 98 70 0 0 0 14 100 Z"/>`;
+
+    svg.innerHTML = html;
+
+    return {
+        root: container,
+        needle: svg.querySelector(".gauge-needle"),
+        needleShadow: svg.querySelector(".gauge-needle-shadow"),
+        fill: svg.querySelector(".gauge-fill"),
+        value: container.querySelector("strong"),
+        angleOf,
+        max: opts.max,
+        shown: -1
+    };
+}
+
+function clampValue(v, min, max) {
+    return Math.min(Math.max(v, min), max);
+}
+
+const tachMax = Math.ceil((engineSound.redline + 1000) / 1000) * 1000;
+const speedMax = Math.ceil((engineSound.vmax + 10) / 40) * 40;
+
+const speedGauge = engineDash ? buildGauge(document.getElementById("speedGauge"), {
+    id: "speedG",
+    max: speedMax,
+    major: 40,
+    minor: 10,
+    label: (v) => String(v),
+    unit: "",
+    danger: null
+}) : null;
+
+const tachGauge = engineDash ? buildGauge(document.getElementById("tachGauge"), {
+    id: "tachG",
+    max: tachMax,
+    major: 1000,
+    minor: 250,
+    label: (v) => String(v / 1000),
+    unit: "RPM x1000",
+    danger: engineSound.redline
+}) : null;
+
+/* Luci di cambiata: si accendono da sinistra verso il limitatore */
+
+const SHIFT_LEDS = 10;
+const shiftLights = document.getElementById("shiftLights");
+const shiftLeds = [];
+
+if (shiftLights) {
+    for (let i = 0; i < SHIFT_LEDS; i++) {
+        const led = document.createElement("i");
+        led.className = i < 4 ? "led-green" : i < 7 ? "led-yellow" : "led-red";
+        shiftLights.appendChild(led);
+        shiftLeds.push(led);
+    }
+}
+
+function setGauge(gauge, value, wobble) {
+
+    const angle = (gauge.angleOf(value) + (wobble || 0)).toFixed(2);
+
+    gauge.needle.setAttribute("transform", `rotate(${angle} 100 100)`);
+
+    /* L'ombra resta spostata verso il basso: la lancetta "galleggia" sul quadrante */
+    gauge.needleShadow.setAttribute("transform", `translate(2.5 4) rotate(${angle} 100 100)`);
+    gauge.fill.setAttribute("stroke-dasharray", `${((clampValue(value, 0, gauge.max) / gauge.max) * 100).toFixed(2)} 1000`);
+    gauge.fill.style.opacity = value > 0.5 ? 1 : 0;
+
+    const shown = Math.round(value);
+
+    if (shown !== gauge.shown) {
+        gauge.shown = shown;
+        gauge.value.textContent = shown;
+    }
+}
+
+function updateEngineDash() {
+
+    if (!engineDash || engineDash.hidden) return;
+
+    const rpm = engineSound.rpm;
+    const ratio = rpm / engineSound.redline;
+    const atLimit = ratio >= 0.96;
+
+    /* Vibrazioni: lievi col motore acceso, crescono oltre il 40% della velocità massima */
+
+    const v = engineSound.speed / engineSound.vmax;
+    let shake = 0;
+
+    if (!reducedMotion && engineSound.running) {
+        shake = 0.05 + Math.pow(clampValue((v - 0.4) / 0.6, 0, 1), 1.5) + (atLimit ? 0.12 : 0);
+    }
+
+    const time = performance.now() / 1000;
+    const freq = 16 + v * 24;
+    const sx = (Math.sin(time * freq) * 0.6 + Math.sin(time * freq * 2.3 + 1.3) * 0.4 + (Math.random() - 0.5) * 0.5) * shake * 3;
+    const sy = (Math.sin(time * freq * 1.7 + 0.5) * 0.6 + Math.sin(time * freq * 3.1) * 0.4 + (Math.random() - 0.5) * 0.5) * shake * 2.2;
+    const sr = Math.sin(time * freq * 0.9 + 2) * shake * 0.35;
+
+    dashBody.style.setProperty("--shake-x", `${sx.toFixed(2)}px`);
+    dashBody.style.setProperty("--shake-y", `${sy.toFixed(2)}px`);
+    dashBody.style.setProperty("--shake-r", `${sr.toFixed(3)}deg`);
+
+    setGauge(tachGauge, rpm, (Math.random() - 0.5) * shake * 1.4);
+    setGauge(speedGauge, engineSound.speed, (Math.random() - 0.5) * shake * 1.4);
+
+    tachGauge.root.classList.toggle("is-redline", atLimit);
+    engineDash.classList.toggle("is-running", engineSound.running);
+
+    const lit = Math.round(clampValue((ratio - 0.55) / (0.96 - 0.55), 0, 1) * SHIFT_LEDS);
+
+    shiftLeds.forEach((led, i) => led.classList.toggle("is-on", i < lit));
+
+    if (shiftLights) shiftLights.classList.toggle("is-flash", atLimit);
+
+    const gearText = engineSound.running ? String(engineSound.gear) : "N";
+
+    if (dashGear.textContent !== gearText) dashGear.textContent = gearText;
+
+    dashThrottle.classList.toggle("is-on", Boolean(engineSound.throttle));
+}
+
+/* Pulsante "Gas" per mouse e touch: tieni premuto come il tasto W */
+
+if (dashThrottle) {
+
+    dashThrottle.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        dashThrottle.setPointerCapture(event.pointerId);
+        engineSound.press();
+    });
+
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => {
+        dashThrottle.addEventListener(type, () => engineSound.release());
+    });
+
+    dashThrottle.addEventListener("contextmenu", (event) => event.preventDefault());
+}
+
+
+/* =========================================================
    ANIMAZIONE
    ========================================================= */
 
@@ -1858,12 +2205,29 @@ function animate() {
 
     controls.update();
 
+    /* Il motore si spegne se si esce dalla scheda "Motore" */
+
+    if (engineSound.running && !(detailActive && detailId === "engine")) {
+        engineSound.stop();
+    }
+
+    updateEngineDash();
+
     if (detailActive && detailPivot) {
         detailPivot.rotation.y += 0.008;
 
+        /* Tempo dell'animazione: col motore acceso scorre in proporzione ai giri */
+
+        const step = Math.min(elapsed - detailLastElapsed, 0.1);
+        const speed = engineSound.running && detailId === "engine"
+            ? Math.min(Math.max(engineSound.rpmFactor, 0.4), 9)
+            : 1;
+
+        detailTime += step * speed;
+
         if (detailBuilt) {
             try {
-                detailBuilt.userData.update(elapsed);
+                detailBuilt.userData.update(detailTime);
             } catch (error) {
                 console.warn("Animazione del componente non riuscita:", error);
                 detailBuilt = null;
@@ -1872,6 +2236,8 @@ function animate() {
 
         detailRenderer.render(detailScene, detailCamera);
     }
+
+    detailLastElapsed = elapsed;
 
 
     /* =====================================================

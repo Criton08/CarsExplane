@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 /* =========================================================
    REALISMO DEI MATERIALI
@@ -7,6 +8,7 @@ import * as THREE from "three";
    - vernice con trasparente (clearcoat) sulle parti colorate
    - micro-superficie procedurale nello shader: grana di fusione,
      lavorazione meccanica, buccia d'arancia, gomma, aloni di rugosità
+   - spigoli smussati sui parallelepipedi (nessun pezzo reale ha spigoli vivi)
    - ombre proiettate e ricevute
    Il rumore è calcolato nello spazio della mesh (scalato in unità
    reali), quindi resta solidale ai pezzi che ruotano.
@@ -193,6 +195,42 @@ function classify(material) {
     return PROFILES.plastic;
 }
 
+/* ===== SPIGOLI SMUSSATI =====
+   Sostituisce BoxGeometry con RoundedBoxGeometry delle stesse misure.
+   Esclusi i cubi uguali sui tre lati (cubi unitari scalati dalla matrice
+   d'istanza: lo smusso verrebbe stirato) e le mesh con scala non uniforme. */
+
+function roundedFor(geometry, cache) {
+
+    if (cache.has(geometry)) return cache.get(geometry);
+
+    const prm = geometry.parameters;
+    const minSide = Math.min(prm.width, prm.height, prm.depth);
+    const rounded = new RoundedBoxGeometry(prm.width, prm.height, prm.depth, 2, minSide * 0.22);
+
+    cache.set(geometry, rounded);
+
+    return rounded;
+}
+
+function isUniform(scale) {
+    return Math.abs(scale.x - scale.y) < 1e-4 && Math.abs(scale.y - scale.z) < 1e-4;
+}
+
+function softenEdges(object, cache) {
+
+    const geometry = object.geometry;
+
+    if (!geometry || geometry.type !== "BoxGeometry" || !geometry.parameters) return;
+
+    const prm = geometry.parameters;
+
+    if (prm.width === prm.height && prm.height === prm.depth) return;
+    if (!isUniform(object.scale)) return;
+
+    object.geometry = roundedFor(geometry, cache);
+}
+
 /* ===== FUNZIONE PUBBLICA ===== */
 
 export function applyRealism(root) {
@@ -202,10 +240,13 @@ export function applyRealism(root) {
     const box = new THREE.Box3().setFromObject(root);
     const size = Math.max(box.getSize(new THREE.Vector3()).length(), 0.01);
     const done = new Set();
+    const roundedCache = new Map();
 
     root.traverse((object) => {
 
         if (!object.isMesh) return;
+
+        softenEdges(object, roundedCache);
 
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         const solid = materials.every((m) => m && !m.transparent);

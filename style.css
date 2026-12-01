@@ -1860,6 +1860,10 @@ body {
 
     overflow: hidden;
 
+    /* Contenuto allineato in alto su tutte le card, "Scopri" sempre in fondo */
+
+    justify-content: flex-start;
+
     transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
 
     animation: card-in 0.9s var(--ease) backwards;
@@ -1918,6 +1922,11 @@ body {
 .component-card-icon {
     margin-top: 18px;
 
+    height: 34px;
+
+    display: flex;
+    align-items: center;
+
     transition: transform 0.5s var(--ease), filter 0.4s;
 }
 
@@ -1952,8 +1961,8 @@ body {
 .component-button {
     align-self: flex-start;
 
-    margin-top: 18px;
-    padding: 0;
+    margin-top: auto;
+    padding: 18px 0 0;
 
     border: 0;
 
@@ -2339,5 +2348,518 @@ body {
     .decompose-button:hover,
     .decompose-button:active {
         transform: translateX(-50%);
+    }
+}
+
+
+/* =========================================================
+   STRUMENTI MOTORE: TACHIMETRO E CONTAGIRI
+========================================================= */
+
+/* Contenitore: dà la prospettiva al cruscotto */
+
+.engine-dash {
+    margin-top: 70px;
+    padding: 10px 0 30px;
+
+    perspective: 1600px;
+    perspective-origin: 50% 20%;
+}
+
+.engine-dash[hidden] {
+    display: none;
+}
+
+/* Plancia: leggermente inclinata verso chi guarda, trema con
+   le variabili --shake-* aggiornate da script.js */
+
+.dash-body {
+    --shake-x: 0px;
+    --shake-y: 0px;
+    --shake-r: 0deg;
+
+    position: relative;
+
+    display: grid;
+
+    grid-template-columns: 1fr auto 1fr;
+
+    gap: 48px;
+
+    align-items: center;
+
+    padding: 54px 56px 48px;
+
+    border: 1px solid #1c222b;
+    border-radius: 34px;
+
+    background:
+        radial-gradient(ellipse 60% 80% at 50% 0%, rgba(255, 59, 48, 0.1), transparent 70%),
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 6px),
+        repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 6px),
+        linear-gradient(180deg, #141920, #090b0f 70%, #050608);
+
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.07),
+        inset 0 -2px 0 rgba(255, 255, 255, 0.03),
+        inset 0 40px 50px -20px rgba(0, 0, 0, 0.75),
+        0 2px 0 #1a2028,
+        0 6px 0 #0c0f13,
+        0 40px 70px rgba(0, 0, 0, 0.6);
+
+    transform:
+        translate3d(var(--shake-x), var(--shake-y), 0)
+        rotateZ(var(--shake-r))
+        rotateX(9deg);
+
+    transform-style: preserve-3d;
+}
+
+/* Palpebra della plancia: ombra che "copre" la parte alta degli strumenti */
+
+.dash-body::after {
+    content: "";
+
+    position: absolute;
+    top: 0;
+    left: 6%;
+    right: 6%;
+
+    height: 34px;
+
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent);
+
+    pointer-events: none;
+}
+
+/* Filo rosso sul bordo superiore, si accende col motore */
+
+.dash-body::before {
+    content: "";
+
+    position: absolute;
+    top: 0;
+    left: 10%;
+    right: 10%;
+
+    height: 2px;
+
+    background: linear-gradient(90deg, transparent, #ff3b30, transparent);
+
+    opacity: 0.35;
+
+    transition: opacity 0.4s;
+}
+
+.engine-dash.is-running .dash-body::before {
+    opacity: 1;
+}
+
+/* ===== QUADRANTI ===== */
+
+.gauge {
+    position: relative;
+
+    width: 100%;
+    max-width: 340px;
+
+    margin: 0 auto;
+
+    border-radius: 50%;
+
+    filter: drop-shadow(0 22px 26px rgba(0, 0, 0, 0.7)) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6));
+
+    transform: translateZ(50px) rotateY(12deg);
+}
+
+#tachGauge {
+    transform: translateZ(50px) rotateY(-12deg);
+}
+
+.gauge svg {
+    display: block;
+
+    width: 100%;
+    height: auto;
+}
+
+.gauge-rim {
+    fill: none;
+    stroke: rgba(0, 0, 0, 0.8);
+    stroke-width: 3;
+}
+
+.gauge-track {
+    fill: none;
+    stroke: #1a2029;
+    stroke-width: 5;
+    stroke-linecap: round;
+}
+
+.gauge-danger {
+    fill: none;
+    stroke: #ff3b30;
+    stroke-width: 5;
+    opacity: 0.3;
+}
+
+.gauge-fill {
+    fill: none;
+    stroke-width: 5;
+    stroke-linecap: round;
+}
+
+.gauge-tick {
+    stroke: #4a535f;
+    stroke-width: 0.8;
+}
+
+.gauge-tick.is-half {
+    stroke: #7d8794;
+    stroke-width: 1.2;
+}
+
+.gauge-tick.is-major {
+    stroke: #e6ebf1;
+    stroke-width: 2.2;
+}
+
+.gauge-tick.is-hot {
+    stroke: #ff3b30;
+}
+
+.gauge-label {
+    fill: #c9d1db;
+
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: bold;
+
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.gauge-label.is-hot {
+    fill: #ff3b30;
+}
+
+.gauge-unit {
+    fill: #5b6573;
+
+    font-family: var(--font-mono);
+    font-size: 7px;
+    letter-spacing: 2px;
+
+    text-anchor: middle;
+}
+
+.gauge-needle polygon {
+    fill: #ff3b30;
+}
+
+.gauge-needle-shadow polygon {
+    fill: #000;
+    opacity: 0.75;
+}
+
+.gauge-glass {
+    pointer-events: none;
+}
+
+.gauge-cap {
+    fill: #141920;
+    stroke: #3a424d;
+    stroke-width: 1.5;
+}
+
+.gauge-cap-dot {
+    fill: #ff3b30;
+}
+
+.gauge-readout {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 13%;
+
+    text-align: center;
+
+    pointer-events: none;
+}
+
+.gauge-readout strong {
+    display: block;
+
+    color: #fff;
+
+    font-family: var(--font-mono);
+    font-size: clamp(22px, 2.6vw, 34px);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.15);
+}
+
+.gauge-readout span {
+    color: #6b7480;
+
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.gauge.is-redline .gauge-readout strong {
+    color: #ff3b30;
+
+    text-shadow: 0 0 16px rgba(255, 59, 48, 0.7);
+}
+
+/* ===== CENTRO: LUCI DI CAMBIATA, MARCIA, GAS ===== */
+
+.dash-center {
+    transform: translateZ(30px);
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    gap: 18px;
+}
+
+.shift-lights {
+    display: flex;
+
+    gap: 5px;
+
+    padding: 8px 10px;
+
+    border-radius: 999px;
+
+    background: #050608;
+
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.shift-lights i {
+    width: 10px;
+    height: 10px;
+
+    border-radius: 50%;
+
+    background: #1a1f26;
+
+    transition: background 0.06s, box-shadow 0.06s;
+}
+
+.shift-lights .led-green.is-on {
+    background: #34d058;
+    box-shadow: 0 0 8px #34d058;
+}
+
+.shift-lights .led-yellow.is-on {
+    background: #ffcc00;
+    box-shadow: 0 0 8px #ffcc00;
+}
+
+.shift-lights .led-red.is-on {
+    background: #ff3b30;
+    box-shadow: 0 0 8px #ff3b30;
+}
+
+/* Al limitatore tutte le luci lampeggiano */
+
+.shift-lights.is-flash i {
+    animation: led-flash 0.16s steps(1) infinite;
+}
+
+@keyframes led-flash {
+    50% {
+        background: #1a1f26;
+        box-shadow: none;
+    }
+}
+
+.dash-gear-box {
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    min-width: 110px;
+
+    padding: 12px 18px 10px;
+
+    border: 1px solid #252c36;
+    border-radius: 14px;
+
+    background: linear-gradient(180deg, #0d1015, #050608);
+
+    box-shadow:
+        inset 0 2px 10px rgba(0, 0, 0, 0.8),
+        0 1px 0 rgba(255, 255, 255, 0.06),
+        0 0 0 3px #0a0c10,
+        0 0 0 4px #252c36,
+        0 12px 20px rgba(0, 0, 0, 0.55);
+}
+
+.dash-label {
+    color: #6b7480;
+
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.dash-gear {
+    color: #fff;
+
+    font-family: var(--font-mono);
+    font-size: 68px;
+    line-height: 1;
+
+    text-shadow: 0 0 24px rgba(255, 59, 48, 0.45);
+}
+
+.dash-throttle {
+    position: relative;
+
+    display: grid;
+
+    place-items: center;
+
+    width: 104px;
+    height: 104px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: radial-gradient(circle at 50% 35%, #2a313b, #11151b 70%);
+
+    box-shadow:
+        0 0 0 3px #1c222b,
+        0 0 0 5px rgba(255, 59, 48, 0.55),
+        0 7px 0 #07090c,
+        0 7px 0 5px rgba(120, 20, 14, 0.6),
+        0 18px 28px rgba(0, 0, 0, 0.7),
+        inset 0 2px 0 rgba(255, 255, 255, 0.1),
+        inset 0 -6px 12px rgba(0, 0, 0, 0.5);
+
+    color: #ff3b30;
+
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+
+    cursor: pointer;
+
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+
+    transition: transform 0.12s, box-shadow 0.2s, color 0.2s, background 0.2s;
+}
+
+.dash-throttle:hover {
+    box-shadow:
+        0 0 0 3px #1c222b,
+        0 0 0 5px #ff3b30,
+        0 0 26px rgba(255, 59, 48, 0.35),
+        0 7px 0 #07090c,
+        0 7px 0 5px rgba(160, 28, 20, 0.7),
+        0 18px 28px rgba(0, 0, 0, 0.7),
+        inset 0 2px 0 rgba(255, 255, 255, 0.1),
+        inset 0 -6px 12px rgba(0, 0, 0, 0.5);
+}
+
+.dash-throttle:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 6px;
+}
+
+.dash-throttle.is-on {
+    background: radial-gradient(circle at 50% 40%, #ff5a4f, #c8170d 75%);
+
+    color: #fff;
+
+    box-shadow:
+        0 0 0 3px #1c222b,
+        0 0 0 5px #ff3b30,
+        0 1px 0 #07090c,
+        0 1px 0 5px rgba(160, 28, 20, 0.7),
+        0 0 44px rgba(255, 59, 48, 0.65),
+        inset 0 4px 10px rgba(0, 0, 0, 0.4);
+
+    transform: translateY(6px);
+}
+
+.dash-hint {
+    color: #6b7480;
+
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.dash-hint kbd {
+    display: inline-block;
+
+    margin-right: 6px;
+    padding: 2px 7px;
+
+    border: 1px solid #3a424d;
+    border-bottom-width: 3px;
+    border-radius: 5px;
+
+    color: #e6ebf1;
+
+    font-family: var(--font-mono);
+    font-size: 11px;
+}
+
+@media (max-width: 900px) {
+
+    .dash-body {
+        grid-template-columns: 1fr 1fr;
+
+        gap: 24px;
+
+        padding: 32px 20px 28px;
+    }
+
+    .gauge,
+    #tachGauge {
+        transform: translateZ(20px);
+    }
+
+    .dash-center {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .dash-throttle,
+    .dash-throttle.is-on {
+        transition: none;
+        transform: none;
+    }
+
+    .shift-lights.is-flash i {
+        animation: none;
+    }
+
+    .dash-body {
+        transform: rotateX(9deg);
     }
 }
