@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { buildComponent } from "./components3d.js";
+import { createEngineSound } from "./engineSound.js";
 
 /* =========================================================
    HERO - SLIDER IMMAGINI
@@ -1252,6 +1253,9 @@ let detailPivot = null;
 let detailActive = false;
 let detailBuilt = null;
 let detailStage = null;
+let detailId = null;
+let detailTime = 0;
+let detailLastElapsed = 0;
 
 const legendBox = document.getElementById("viewerLegend");
 const legendName = document.getElementById("legendName");
@@ -1480,6 +1484,7 @@ function showDetailModel(id) {
 
     detailActive = false;
     detailBuilt = null;
+    detailId = id;
 
     if (legendBox) legendBox.classList.remove("visible");
     if (detailStage) detailStage.visible = false;
@@ -1605,7 +1610,11 @@ function showDetailModel(id) {
 
     if (legendBox) {
         if (legendName) legendName.textContent = component ? component.title : "Componente";
-        if (legendInfo) legendInfo.textContent = detailBuilt ? "Modello animato" : "Modello 3D";
+        if (legendInfo) {
+            legendInfo.textContent = id === "engine"
+                ? "Tieni premuto W per avviare e dare gas"
+                : detailBuilt ? "Modello animato" : "Modello 3D";
+        }
 
         legendBox.classList.remove("visible");
         void legendBox.offsetWidth;
@@ -1825,6 +1834,40 @@ window.addEventListener(
 
 
 /* =========================================================
+   SUONO DEL MOTORE (tasto W sulla scheda "Motore")
+   Premuto = avviamento e gas, rilasciato = minimo.
+   Il suono è sintetizzato in base al motore dell'auto (engineSound.js).
+   ========================================================= */
+
+const engineSound = createEngineSound(vehicle.build);
+
+function isTypingTarget(target) {
+    return target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+}
+
+window.addEventListener("keydown", (event) => {
+
+    if (event.code !== "KeyW" || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isTypingTarget(event.target)) return;
+    if (!detailActive || detailId !== "engine") return;
+
+    engineSound.press();
+});
+
+window.addEventListener("keyup", (event) => {
+    if (event.code === "KeyW") engineSound.release();
+});
+
+/* Finestra in secondo piano: niente gas bloccato né motore acceso */
+
+window.addEventListener("blur", () => engineSound.release());
+
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) engineSound.stop();
+});
+
+
+/* =========================================================
    ANIMAZIONE
    ========================================================= */
 
@@ -1892,12 +1935,27 @@ function animate() {
 
     controls.update();
 
+    /* Il motore si spegne se si esce dalla scheda "Motore" */
+
+    if (engineSound.running && !(detailActive && detailId === "engine")) {
+        engineSound.stop();
+    }
+
     if (detailActive && detailPivot) {
         detailPivot.rotation.y += 0.008;
 
+        /* Tempo dell'animazione: col motore acceso scorre in proporzione ai giri */
+
+        const step = Math.min(elapsed - detailLastElapsed, 0.1);
+        const speed = engineSound.running && detailId === "engine"
+            ? Math.min(Math.max(engineSound.rpmFactor, 0.4), 9)
+            : 1;
+
+        detailTime += step * speed;
+
         if (detailBuilt) {
             try {
-                detailBuilt.userData.update(elapsed);
+                detailBuilt.userData.update(detailTime);
             } catch (error) {
                 console.warn("Animazione del componente non riuscita:", error);
                 detailBuilt = null;
@@ -1906,6 +1964,8 @@ function animate() {
 
         detailRenderer.render(detailScene, detailCamera);
     }
+
+    detailLastElapsed = elapsed;
 
 
     /* =====================================================

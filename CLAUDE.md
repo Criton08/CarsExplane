@@ -19,6 +19,7 @@ CarsExplane/
 ├── index.html        # Home: griglia di 6 veicoli (link a vehicle.html?car=NN). Usa home.css
 ├── vehicle.html      # Pagina veicolo: hero, intro, viewer 3D, griglia componenti, dettaglio. Usa style.css
 ├── script.js         # Logica di vehicle.html (ES module): slider hero, viewer Three.js, schede componenti
+├── engineSound.js    # Suono motore sintetizzato (Web Audio): tasto W sulla scheda "Motore"
 ├── home.css          # Stili solo per index.html
 ├── style.css         # Stili solo per vehicle.html
 ├── data/
