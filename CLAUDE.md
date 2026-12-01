@@ -1,4 +1,4 @@
-# CarsExplane ("Vehicle Anatomy" / VA)
+# CarsExplane (sito "Novantra", azienda inventata)
 
 Sito web statico e interattivo che mostra l'anatomia di un'auto: modello 3D esplorabile, schede dei componenti (motore, ecc.) con descrizione, funzione e parti. Contenuti e UI in **italiano**.
 
@@ -27,7 +27,7 @@ CarsExplane/
 │   └── vehicles.js   # Dati veicoli (vehicles, vehicleData) — NON ancora importato da nessuna pagina
 ├── models/           # vehicle01.glb … vehicle06.glb
 └── img/
-    ├── logo/logo.png
+    ├── logo/logo.svg   # logo Novantra (logo.png = vecchio logo, non più usato)
     └── auto1/ … auto6/   # 01.jpg … 06.jpg per ogni auto (usate dallo slider hero)
 ```
 

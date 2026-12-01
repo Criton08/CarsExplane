@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 118" role="img" aria-label="Novantra">
+    <title>Novantra</title>
+    <defs>
+        <filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
+            <feGaussianBlur stdDeviation="2.5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+    </defs>
+
+    <!-- Profilo stilizzato dell'auto -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+        <path d="M34 66 C 70 50, 112 42, 150 41 L 196 25 C 236 15, 300 18, 352 33 L 372 37" stroke="#ffffff" stroke-width="3.5"/>
+        <path d="M150 41 C 200 44, 262 41, 318 33" stroke="#ffffff" stroke-width="2.5"/>
+        <path d="M306 41 L 356 38 L 366 46" stroke="#ff3b30" stroke-width="3.5"/>
+    </g>
+
+    <!-- Nome -->
+    <text x="200" y="92" text-anchor="middle"
+          font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="42" font-weight="800"
+          font-style="italic" letter-spacing="4">
+        <tspan fill="#ffffff">NOVA</tspan><tspan fill="#ff3b30">NTRA</tspan>
+    </text>
+
+    <!-- Motto -->
+    <line x1="40" y1="108.5" x2="72" y2="108.5" stroke="#ff3b30" stroke-width="2"/>
+    <line x1="328" y1="108.5" x2="360" y2="108.5" stroke="#ff3b30" stroke-width="2"/>
+    <text x="200" y="112" text-anchor="middle"
+          font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="9.5" font-weight="600"
+          letter-spacing="1.8" fill="#d9dde3">SCOPRI LA TECNOLOGIA DELLE AUTO</text>
+</svg>

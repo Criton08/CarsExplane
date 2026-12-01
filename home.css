@@ -2015,3 +2015,23 @@ EFFETTI
 .vehicle-card:hover::after {
     opacity: 1;
 }
+
+
+/* ===== LOGO + NUMERO NELLE ETICHETTE (es. "logo / 001") ===== */
+
+.brand-num {
+    display: inline-flex;
+
+    align-items: center;
+
+    gap: 0.6em;
+}
+
+.brand-mark {
+    display: block;
+
+    width: auto;
+    height: 18px;
+
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7));
+}

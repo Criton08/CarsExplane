@@ -69,7 +69,7 @@ const vehicle = vehicles[carId] || vehicles["01"];
 
 /* ===== INTESTAZIONE PAGINA ===== */
 
-document.title = `${vehicle.brand} ${vehicle.name} — Vehicle Anatomy`;
+document.title = `${vehicle.brand} ${vehicle.name} — Novantra`;
 
 const setText = (id, value) => {
     const el = document.getElementById(id);
