@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { buildComponent } from "./components3d.js";
 
 /* =========================================================
@@ -453,8 +452,10 @@ threeContainer.appendChild(renderer.domElement);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.9;
+/* Studio fotografico con softbox (vedi buildStudioEnvironment): riflessi netti e lunghi sulla vernice */
+
+scene.environment = pmrem.fromScene(buildStudioEnvironment(), 0.02).texture;
+scene.environmentIntensity = 1.0;
 
 
 /* =========================================================
@@ -721,6 +722,31 @@ if (threeContainer.parentElement) {
    CARICAMENTO GLB
    ========================================================= */
 
+/* Alcuni modelli esportano i vetri come materiale opaco (bianco, ruvido):
+   li trasformiamo in vetro fumé trasparente e lucido. I vetri già trasparenti restano come sono. */
+
+function fixOpaqueGlass(material, done) {
+
+    if (!material || done.has(material)) return;
+
+    done.add(material);
+
+    if (!/glass/i.test(material.name || "")) return;
+    if (material.transparent || material.transmission > 0 || material.map) return;
+
+    const hsl = material.color.getHSL({ h: 0, s: 0, l: 0 });
+    const tinted = hsl.s > 0.3;
+
+    if (!tinted) material.color.setHex(0x14181d);
+
+    material.transparent = true;
+    material.opacity = tinted ? 0.72 : 0.38;
+    material.roughness = 0.04;
+    material.metalness = 0;
+    material.depthWrite = false;
+    material.needsUpdate = true;
+}
+
 const loader = new GLTFLoader();
 
 loader.load(
@@ -805,11 +831,15 @@ loader.load(
            MATERIALI E OMBRE
            --------------------------------------------- */
 
+        const fixedGlass = new Set();
+
         carModel.traverse((object) => {
 
             if (object.isMesh) {
 
                 object.frustumCulled = true;
+
+                [].concat(object.material).forEach((material) => fixOpaqueGlass(material, fixedGlass));
 
             }
 
@@ -979,7 +1009,10 @@ function fitCameraToCar() {
     );
 
 
+    /* Target un po' sotto il centro: l'auto sale nell'inquadratura e non finisce sotto il pulsante "Scomponi" */
+
     controls.target.copy(center);
+    controls.target.y -= size.y * 0.22;
     controls.update();
 
 
@@ -1519,13 +1552,14 @@ function showDetailModel(id) {
 
     resizeDetailViewer();
 
-    /* Distanza: la sfera che contiene il pezzo deve stare nel campo visivo sia in altezza sia in larghezza */
+    /* Distanza: la sfera che contiene il pezzo deve stare nel campo visivo sia in altezza sia in larghezza.
+       Fattore < 1: la sfera sul box è larga, il pezzo reale resta comunque dentro e riempie meglio il riquadro */
 
     const radius = Math.max(size.length() / 2, 0.01);
     const vFov = (detailCamera.fov * Math.PI) / 180;
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * detailCamera.aspect);
     const maxSize = Math.max(size.x, size.y, size.z) || 1;
-    const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.05;
+    const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 0.88;
 
     detailCamera.position.set(distance * 0.55, distance * 0.3, distance * 0.78);
     detailCamera.near = distance / 100;

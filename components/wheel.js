@@ -162,7 +162,7 @@ export function buildWheel(p, radius = 1.5) {
     const barrelMat = new THREE.MeshStandardMaterial({
         color: 0x9ea2aa, metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide
     });
-    const spokeMat = new THREE.MeshStandardMaterial({ color: 0x6b7078, metalness: 0.8, roughness: 0.3 });
+    const spokeMat = new THREE.MeshStandardMaterial({ color: 0x9ca1a9, metalness: 0.8, roughness: 0.34 });
     const accentMat = new THREE.MeshPhysicalMaterial({
         color: p.accent, metalness: 0.35, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.12
     });

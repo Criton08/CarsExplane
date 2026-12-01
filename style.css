@@ -1860,6 +1860,10 @@ body {
 
     overflow: hidden;
 
+    /* Contenuto allineato in alto su tutte le card, "Scopri" sempre in fondo */
+
+    justify-content: flex-start;
+
     transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
 
     animation: card-in 0.9s var(--ease) backwards;
@@ -1918,6 +1922,11 @@ body {
 .component-card-icon {
     margin-top: 18px;
 
+    height: 34px;
+
+    display: flex;
+    align-items: center;
+
     transition: transform 0.5s var(--ease), filter 0.4s;
 }
 
@@ -1952,8 +1961,8 @@ body {
 .component-button {
     align-self: flex-start;
 
-    margin-top: 18px;
-    padding: 0;
+    margin-top: auto;
+    padding: 18px 0 0;
 
     border: 0;
 
