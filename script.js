@@ -1883,9 +1883,82 @@ const engineDash = document.getElementById("engineDash");
 const dashBody = document.getElementById("dashBody");
 const dashGear = document.getElementById("dashGear");
 const dashThrottle = document.getElementById("dashThrottle");
+const tachGear = document.getElementById("tachGear");
 
-const GAUGE_START = 135;        /* gradi: in basso a sinistra */
-const GAUGE_SWEEP = 270;        /* fino in basso a destra */
+/* ===== STILE DEGLI STRUMENTI DI OGNI AUTO =====
+   Ricostruisce l'aspetto del cruscotto reale di ogni vettura:
+   - layout: "twin" = tachimetro e contagiri affiancati,
+     "single" = contagiri centrale grande con marcia e velocità in digitale
+   - start/sweep: angolo di partenza e ampiezza della scala (gradi)
+   - bezel: cornice ("tube" = cannocchiale Alfa, "flat" = schermo digitale,
+     "alu" = alluminio zigrinato, "hex" = esagono, "ring" = anello metallico)
+   - needle: "classic" affusolata, "line" lancetta digitale, "baton" sottile con contrappeso
+   - fill: arco luminoso che segue la lancetta; glass: riflesso del vetro
+   - leds: luci di cambiata; face: quadrante [centro, metà, bordo]
+   - mode: modalità di guida mostrata sul cruscotto */
+
+const DASH_THEMES = {
+
+    /* Alfa Romeo 33 Stradale: due "cannocchiali" profondi, numeri bianchi corsivi, lancette rosse */
+    "01": {
+        name: "alfa", layout: "twin", mode: "RACE", start: 140, sweep: 260,
+        bezel: "tube", needle: "classic", fill: false, glass: true, leds: true,
+        face: ["#17191c", "#0a0b0d", "#030304"]
+    },
+
+    /* Maserati MC20: schermo digitale, quadranti sottili con arco blu */
+    "02": {
+        name: "mc20", layout: "twin", mode: "CORSA", start: 135, sweep: 270,
+        bezel: "flat", needle: "line", fill: true, glass: false, leds: true,
+        face: ["#0f1a2b", "#070c15", "#03050a"],
+        fillColors: ["#9cc2ff", "#3f7fe8", "#1f5bd6"]
+    },
+
+    /* Pagani Utopia: strumenti analogici da orologeria, alluminio zigrinato, lancette dorate */
+    "03": {
+        name: "pagani", layout: "twin", mode: "SPORT", start: 135, sweep: 270,
+        bezel: "alu", needle: "baton", fill: false, glass: true, leds: false,
+        face: ["#2b2c2f", "#1b1c1e", "#0e0f10"]
+    },
+
+    /* Lamborghini Revuelto: contagiri centrale in cornice esagonale, arco giallo */
+    "04": {
+        name: "lambo", layout: "single", mode: "CORSA", start: 150, sweep: 240,
+        bezel: "hex", needle: "line", fill: true, glass: false, leds: false,
+        face: ["#141414", "#090909", "#000000"],
+        fillColors: ["#fff6a0", "#ffd400", "#ffae00"]
+    },
+
+    /* Lexus LFA: contagiri digitale centrale con anello metallico,
+       il quadrante si accende quando è ora di cambiare marcia */
+    "05": {
+        name: "lfa", layout: "single", mode: "SPORT", start: 135, sweep: 270,
+        bezel: "ring", needle: "line", fill: false, glass: true, leds: false,
+        face: ["#141519", "#08090b", "#020203"]
+    },
+
+    /* Ferrari Daytona SP3: contagiri centrale a fondo giallo, numeri neri, zona rossa */
+    "06": {
+        name: "ferrari", layout: "single", mode: "RACE", start: 135, sweep: 270,
+        bezel: "flat", needle: "classic", fill: false, glass: false, leds: true,
+        face: ["#ffe45c", "#f7cc0a", "#d8a800"]
+    }
+};
+
+const dashTheme = DASH_THEMES[carId] || DASH_THEMES["01"];
+const singleDial = dashTheme.layout === "single";
+
+if (engineDash) {
+    engineDash.dataset.theme = dashTheme.name;
+    engineDash.dataset.layout = dashTheme.layout;
+
+    setText("dashMode", dashTheme.mode);
+    setText("dashModel", `${vehicle.brand} ${vehicle.name}`);
+    setText("dashEngine", vehicle.engine);
+
+    /* Con un solo quadrante il numero al centro è la velocità */
+    if (singleDial) setText("tachUnit", "km/h");
+}
 
 function gaugePoint(r, deg) {
     const a = (deg * Math.PI) / 180;
@@ -1899,19 +1972,121 @@ function gaugeArc(r, from, to) {
     return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
 
+/* Poligono regolare (cornice esagonale) */
+
+function gaugePolygon(r, sides, rotation) {
+
+    const points = [];
+
+    for (let i = 0; i < sides; i++) {
+        const [x, y] = gaugePoint(r, rotation + (360 / sides) * i);
+        points.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+    }
+
+    return points.join(" ");
+}
+
+/* Cornice e quadrante secondo il tipo di bezel */
+
+function gaugeBezel(id, type) {
+
+    const face = `url(#${id}-face)`;
+
+    if (type === "tube") {
+
+        /* Cannocchiale: tubo scuro e profondo con bordino cromato */
+        return `<circle cx="100" cy="100" r="99" fill="url(#${id}-bezel)"/>
+            <circle cx="100" cy="100" r="96.5" fill="none" stroke="url(#${id}-chrome)" stroke-width="2"/>
+            <circle cx="100" cy="100" r="95" fill="${face}"/>
+            <circle cx="100" cy="100" r="90" fill="none" stroke="url(#${id}-well)" stroke-width="10"/>`;
+    }
+
+    if (type === "flat") {
+
+        /* Schermo digitale: nessuna cornice fisica, solo un filo luminoso */
+        return `<circle cx="100" cy="100" r="99" fill="${face}"/>
+            <circle class="gauge-rim" cx="100" cy="100" r="98.5"/>`;
+    }
+
+    if (type === "alu") {
+
+        /* Alluminio tornito: bordo zigrinato, smusso lucido, quadrante guilloché */
+        let rings = "";
+
+        for (let r = 16; r <= 88; r += 4) {
+            rings += `<circle cx="100" cy="100" r="${r}" fill="none" stroke="#fff" stroke-opacity="0.035" stroke-width="0.6"/>`;
+        }
+
+        return `<circle cx="100" cy="100" r="99" fill="url(#${id}-alu)"/>
+            <circle cx="100" cy="100" r="97.4" fill="none" stroke="#000" stroke-opacity="0.45" stroke-width="3" stroke-dasharray="0.7 0.9"/>
+            <circle cx="100" cy="100" r="93" fill="none" stroke="url(#${id}-chrome)" stroke-width="2.4"/>
+            <circle cx="100" cy="100" r="91.8" fill="${face}"/>
+            ${rings}`;
+    }
+
+    if (type === "hex") {
+
+        /* Esagono con punte a destra e sinistra, quadrante rotondo dentro:
+           le punte escono un po' dal riquadro (svg con overflow visibile) */
+        return `<polygon class="gauge-hex" points="${gaugePolygon(113, 6, 0)}"/>
+            <polygon class="gauge-hex-inner" points="${gaugePolygon(106, 6, 0)}"/>
+            <circle cx="100" cy="100" r="88" fill="${face}"/>`;
+    }
+
+    if (type === "ring") {
+
+        /* Anello metallico spesso attorno allo schermo */
+        return `<circle cx="100" cy="100" r="99" fill="#050506"/>
+            <circle cx="100" cy="100" r="93.5" fill="none" stroke="url(#${id}-chrome)" stroke-width="10"/>
+            <circle cx="100" cy="100" r="93.5" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="0.6"/>
+            <circle cx="100" cy="100" r="88.5" fill="${face}"/>`;
+    }
+
+    /* Predefinito: cornice metallica con vignettatura */
+    return `<circle cx="100" cy="100" r="99" fill="url(#${id}-bezel)"/>
+        <circle cx="100" cy="100" r="94" fill="${face}"/>
+        <circle class="gauge-rim" cx="100" cy="100" r="93.5"/>
+        <circle cx="100" cy="100" r="91" fill="none" stroke="url(#${id}-well)" stroke-width="5"/>`;
+}
+
+/* Forma della lancetta (disegnata verso destra, ruotata attorno al centro) */
+
+function gaugeNeedleShape(type) {
+
+    if (type === "line") {
+        /* Lancetta digitale: segmento luminoso che non arriva al centro */
+        return `<polygon points="126,98.8 184,99.5 188,100 184,100.5 126,101.2"/>`;
+    }
+
+    if (type === "baton") {
+        /* Bastoncino sottile con contrappeso tondo */
+        return `<polygon points="80,100 100,98.3 177,99.6 180,100 177,100.4 100,101.7"/>
+            <circle cx="83" cy="100" r="4.2"/>`;
+    }
+
+    return `<polygon points="84,100 100,96.6 176,99.4 179,100 176,100.6 100,103.4"/>`;
+}
+
 /* max: fondo scala; major/minor: passo delle tacche; label: testo della tacca;
-   danger: valore da cui parte la zona rossa (null = nessuna); id: prefisso univoco */
+   danger: valore da cui parte la zona rossa (null = nessuna); id: prefisso univoco;
+   theme: stile dell'auto (DASH_THEMES) */
 
 function buildGauge(container, opts) {
 
     const svg = container.querySelector("svg");
     const id = opts.id;
-    const end = GAUGE_START + GAUGE_SWEEP;
-    const angleOf = (v) => GAUGE_START + (clampValue(v, 0, opts.max) / opts.max) * GAUGE_SWEEP;
+    const T = opts.theme;
+    const start = T.start;
+    const end = T.start + T.sweep;
+    const angleOf = (v) => start + (clampValue(v, 0, opts.max) / opts.max) * T.sweep;
+    const fillColors = T.fillColors || ["#ffb3ad", "#ff5a4f", "#ff1f12"];
+    const analog = T.needle !== "line";
     let html = "";
 
-    /* Sfumature: cornice metallica, quadrante scuro con vignettatura,
-       arco di avanzamento che scalda verso il rosso, bagliore della lancetta */
+    container.dataset.needle = T.needle;
+    container.dataset.bezel = T.bezel;
+
+    /* Sfumature: cornice, quadrante, arco di avanzamento, metallo, riflesso del vetro */
 
     html += `<defs>
         <linearGradient id="${id}-bezel" x1="0" y1="0" x2="0" y2="1">
@@ -1920,19 +2095,34 @@ function buildGauge(container, opts) {
             <stop offset="1" stop-color="#454d58"/>
         </linearGradient>
         <radialGradient id="${id}-face" cx="0.5" cy="0.42" r="0.6">
-            <stop offset="0" stop-color="#1b222c"/>
-            <stop offset="0.75" stop-color="#0b0e13"/>
-            <stop offset="1" stop-color="#050608"/>
+            <stop offset="0" stop-color="${T.face[0]}"/>
+            <stop offset="0.75" stop-color="${T.face[1]}"/>
+            <stop offset="1" stop-color="${T.face[2]}"/>
         </radialGradient>
         <linearGradient id="${id}-fill" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="180" y2="0">
-            <stop offset="0" stop-color="#ffb3ad"/>
-            <stop offset="0.6" stop-color="#ff5a4f"/>
-            <stop offset="1" stop-color="#ff1f12"/>
+            <stop offset="0" stop-color="${fillColors[0]}"/>
+            <stop offset="0.6" stop-color="${fillColors[1]}"/>
+            <stop offset="1" stop-color="${fillColors[2]}"/>
         </linearGradient>
         <linearGradient id="${id}-well" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#000" stop-opacity="0.95"/>
             <stop offset="0.55" stop-color="#000" stop-opacity="0.2"/>
             <stop offset="1" stop-color="#8a94a3" stop-opacity="0.35"/>
+        </linearGradient>
+        <linearGradient id="${id}-chrome" x1="0" y1="0" x2="0.4" y2="1">
+            <stop offset="0" stop-color="#f6f8fa"/>
+            <stop offset="0.22" stop-color="#8d959f"/>
+            <stop offset="0.45" stop-color="#e4e8ec"/>
+            <stop offset="0.62" stop-color="#5c646e"/>
+            <stop offset="0.8" stop-color="#cfd5db"/>
+            <stop offset="1" stop-color="#6f7781"/>
+        </linearGradient>
+        <linearGradient id="${id}-alu" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#d9dde1"/>
+            <stop offset="0.3" stop-color="#9aa1a8"/>
+            <stop offset="0.5" stop-color="#e8ebee"/>
+            <stop offset="0.75" stop-color="#7d848b"/>
+            <stop offset="1" stop-color="#c3c8cd"/>
         </linearGradient>
         <linearGradient id="${id}-glass" x1="0" y1="0" x2="0.35" y2="1">
             <stop offset="0" stop-color="#fff" stop-opacity="0.2"/>
@@ -1948,18 +2138,20 @@ function buildGauge(container, opts) {
         </filter>
     </defs>`;
 
-    html += `<circle cx="100" cy="100" r="99" fill="url(#${id}-bezel)"/>`;
-    html += `<circle cx="100" cy="100" r="94" fill="url(#${id}-face)"/>`;
-    html += `<circle class="gauge-rim" cx="100" cy="100" r="93.5"/>`;
-    html += `<circle cx="100" cy="100" r="91" fill="none" stroke="url(#${id}-well)" stroke-width="5"/>`;
+    html += gaugeBezel(id, T.bezel);
 
-    html += `<path class="gauge-track" d="${gaugeArc(84, GAUGE_START, end)}"/>`;
+    /* Lampo del quadrante alla cambiata (visibile solo dove previsto dal CSS) */
+    html += `<circle class="gauge-flash" cx="100" cy="100" r="88"/>`;
+
+    html += `<path class="gauge-track" d="${gaugeArc(84, start, end)}"/>`;
 
     if (opts.danger !== null) {
         html += `<path class="gauge-danger" d="${gaugeArc(84, angleOf(opts.danger), end)}"/>`;
     }
 
-    html += `<path class="gauge-fill" stroke="url(#${id}-fill)" filter="url(#${id}-glow)" pathLength="100" stroke-dasharray="0 1000" d="${gaugeArc(84, GAUGE_START, end)}"/>`;
+    if (T.fill) {
+        html += `<path class="gauge-fill" stroke="url(#${id}-fill)" filter="url(#${id}-glow)" pathLength="100" stroke-dasharray="0 1000" d="${gaugeArc(84, start, end)}"/>`;
+    }
 
     /* Tacche: grandi sui valori principali, medie a metà, piccole le altre */
 
@@ -1981,22 +2173,29 @@ function buildGauge(container, opts) {
         }
     }
 
-    if (opts.unit) html += `<text class="gauge-unit" x="100" y="72">${opts.unit}</text>`;
+    /* Con la lancetta digitale il centro è occupato da marcia e velocità: unità in basso */
+    if (opts.unit) html += `<text class="gauge-unit" x="100" y="${singleDial && T.needle === "line" ? 170 : 74}">${opts.unit}</text>`;
 
-    /* Lancetta affusolata con contrappeso, ruota attorno al centro */
+    /* Lancetta: le analogiche hanno ombra e perno centrale, quella digitale no */
 
-    html += `<g class="gauge-needle-shadow" filter="url(#${id}-shadow)">
-        <polygon points="84,100 100,96.6 176,99.4 179,100 176,100.6 100,103.4"/>
-    </g>`;
-    html += `<g class="gauge-needle" filter="url(#${id}-glow)">
-        <polygon points="84,100 100,96.6 176,99.4 179,100 176,100.6 100,103.4"/>
-    </g>`;
-    html += `<circle class="gauge-cap" cx="100" cy="100" r="9"/>`;
-    html += `<circle class="gauge-cap-dot" cx="100" cy="100" r="3"/>`;
+    const shape = gaugeNeedleShape(T.needle);
+
+    if (analog) {
+        html += `<g class="gauge-needle-shadow" filter="url(#${id}-shadow)">${shape}</g>`;
+    }
+
+    html += `<g class="gauge-needle" filter="url(#${id}-glow)">${shape}</g>`;
+
+    if (analog) {
+        html += `<circle class="gauge-cap" cx="100" cy="100" r="9"/>`;
+        html += `<circle class="gauge-cap-dot" cx="100" cy="100" r="3"/>`;
+    }
 
     /* Riflesso del vetro: falce chiara in alto a sinistra */
 
-    html += `<path class="gauge-glass" fill="url(#${id}-glass)" d="M 14 100 A 86 86 0 0 1 186 100 A 98 70 0 0 0 14 100 Z"/>`;
+    if (T.glass) {
+        html += `<path class="gauge-glass" fill="url(#${id}-glass)" d="M 14 100 A 86 86 0 0 1 186 100 A 98 70 0 0 0 14 100 Z"/>`;
+    }
 
     svg.innerHTML = html;
 
@@ -2021,6 +2220,7 @@ const speedMax = Math.ceil((engineSound.vmax + 10) / 40) * 40;
 
 const speedGauge = engineDash ? buildGauge(document.getElementById("speedGauge"), {
     id: "speedG",
+    theme: dashTheme,
     max: speedMax,
     major: 40,
     minor: 10,
@@ -2031,6 +2231,7 @@ const speedGauge = engineDash ? buildGauge(document.getElementById("speedGauge")
 
 const tachGauge = engineDash ? buildGauge(document.getElementById("tachGauge"), {
     id: "tachG",
+    theme: dashTheme,
     max: tachMax,
     major: 1000,
     minor: 250,
@@ -2045,27 +2246,36 @@ const SHIFT_LEDS = 10;
 const shiftLights = document.getElementById("shiftLights");
 const shiftLeds = [];
 
-if (shiftLights) {
+if (shiftLights && dashTheme.leds) {
     for (let i = 0; i < SHIFT_LEDS; i++) {
         const led = document.createElement("i");
         led.className = i < 4 ? "led-green" : i < 7 ? "led-yellow" : "led-red";
         shiftLights.appendChild(led);
         shiftLeds.push(led);
     }
+} else if (shiftLights) {
+    shiftLights.hidden = true;
 }
 
-function setGauge(gauge, value, wobble) {
+/* display: numero mostrato al centro (se diverso dal valore della lancetta) */
+
+function setGauge(gauge, value, wobble, display) {
 
     const angle = (gauge.angleOf(value) + (wobble || 0)).toFixed(2);
 
     gauge.needle.setAttribute("transform", `rotate(${angle} 100 100)`);
 
     /* L'ombra resta spostata verso il basso: la lancetta "galleggia" sul quadrante */
-    gauge.needleShadow.setAttribute("transform", `translate(2.5 4) rotate(${angle} 100 100)`);
-    gauge.fill.setAttribute("stroke-dasharray", `${((clampValue(value, 0, gauge.max) / gauge.max) * 100).toFixed(2)} 1000`);
-    gauge.fill.style.opacity = value > 0.5 ? 1 : 0;
+    if (gauge.needleShadow) {
+        gauge.needleShadow.setAttribute("transform", `translate(2.5 4) rotate(${angle} 100 100)`);
+    }
 
-    const shown = Math.round(value);
+    if (gauge.fill) {
+        gauge.fill.setAttribute("stroke-dasharray", `${((clampValue(value, 0, gauge.max) / gauge.max) * 100).toFixed(2)} 1000`);
+        gauge.fill.style.opacity = value > 0.5 ? 1 : 0;
+    }
+
+    const shown = Math.round(display === undefined ? value : display);
 
     if (shown !== gauge.shown) {
         gauge.shown = shown;
@@ -2100,7 +2310,8 @@ function updateEngineDash() {
     dashBody.style.setProperty("--shake-y", `${sy.toFixed(2)}px`);
     dashBody.style.setProperty("--shake-r", `${sr.toFixed(3)}deg`);
 
-    setGauge(tachGauge, rpm, (Math.random() - 0.5) * shake * 1.4);
+    /* Quadrante unico: la lancetta segna i giri, il numero al centro la velocità */
+    setGauge(tachGauge, rpm, (Math.random() - 0.5) * shake * 1.4, singleDial ? engineSound.speed : undefined);
     setGauge(speedGauge, engineSound.speed, (Math.random() - 0.5) * shake * 1.4);
 
     tachGauge.root.classList.toggle("is-redline", atLimit);
@@ -2115,6 +2326,7 @@ function updateEngineDash() {
     const gearText = engineSound.running ? String(engineSound.gear) : "N";
 
     if (dashGear.textContent !== gearText) dashGear.textContent = gearText;
+    if (tachGear && tachGear.textContent !== gearText) tachGear.textContent = gearText;
 
     dashThrottle.classList.toggle("is-on", Boolean(engineSound.throttle));
 }
