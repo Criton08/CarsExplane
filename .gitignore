@@ -1,0 +1,5 @@
+.playwright-mcp/
+*.bak
+_t.*
+.claude/
+graphify-out/
