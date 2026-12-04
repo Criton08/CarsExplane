@@ -33,6 +33,22 @@ const FORMANTS = {
     12:    [[290, 1.6, 4], [850, 2, 5], [2400, 2.5, 5]]
 };
 
+/* Equalizzazione finale (dB) a 1/3 d'ottava, da 125 Hz a 8 kHz.
+   È la risposta fissa di scarico e carrozzeria (non segue i giri):
+   tarata confrontando lo spettro a pieno gas e alti giri con quello di
+   registrazioni reali (V12, V10, V6 da Freesound), perché ogni banda
+   cada dentro la fascia minimo-massimo delle registrazioni */
+
+const EQ_BANDS = [125, 157, 198, 250, 315, 397, 500, 630, 794, 1000, 1260, 1587, 2000, 2520, 3175, 4000, 5040, 6350, 8000];
+const EQ_Q = 2.2;
+
+const EQ_GAINS = {
+    v6turbo:  [-0.9, -10, -5.5, 2.3, -1.8, -0.6, 1, -1.9, 0.5, -3.9, 0.7, 1.9, -1.2, -2.2, 0.1, 0.2, 1.9, 6.4, 10],
+    v12turbo: [0.5, -0.9, 0.1, 0.9, -1.4, 1.8, 1, -6, 7.3, 0.2, -4.6, -0.3, -2.3, -1.9, -1.2, -0.8, 1.7, 6.6, 10],
+    v10:      [3, 3, 3.7, 1.5, -1.8, 3.6, 4.8, -2.8, 2.3, 1.3, -1.5, -1.3, -2.7, -2.3, -3.2, -4.1, -4.2, -1.2, 0.8],
+    v12:      [2.8, 2.2, 3.9, 1.4, 1.3, 0.1, 4.7, 6.3, -5.1, -2.7, 2.6, -0.7, -1.8, -4.3, -2.8, -3, -3.2, -1.3, 2.6]
+};
+
 function profileFor(build) {
 
     const b = build || {};
@@ -86,6 +102,7 @@ function profileFor(build) {
         shiftTime: b.trans === "dct" ? 0.1 : b.trans === "manual" ? 0.35 : 0.22,
         harmonics: HARMONICS[cyl >= 12 ? 12 : cyl >= 10 ? 10 : 6],
         formants: turbo ? FORMANTS.turbo : FORMANTS[cyl >= 12 ? 12 : 10],
+        eq: EQ_GAINS[turbo ? (cyl >= 12 ? "v12turbo" : "v6turbo") : (cyl >= 12 ? "v12" : "v10")],
 
         /* Rombo sotto la frequenza di scoppio: forte sui V6, quasi assente sui V12 */
         sub: cyl >= 12 ? 0.12 : cyl >= 10 ? 0.16 : 0.55,
@@ -497,11 +514,15 @@ export function createEngineSound(build, soundDir) {
         const noise = noiseBuffer(ctx);
         const { master } = buildOutput();
 
-        /* Risonanze dello scarico, in serie prima dell'uscita */
+        /* Risonanze dello scarico ed equalizzazione finale, in serie prima dell'uscita */
 
         let tail = master;
 
-        P.formants.slice().reverse().forEach(([freq, q, db]) => {
+        const eqStages = EQ_BANDS
+            .map((freq, i) => [freq, EQ_Q, P.eq[i]])
+            .filter(([, , db]) => db !== 0);
+
+        P.formants.concat(eqStages).reverse().forEach(([freq, q, db]) => {
             const f = ctx.createBiquadFilter();
             f.type = "peaking";
             f.frequency.value = freq;
