@@ -334,6 +334,14 @@
 
                 <div class="dash-body" id="dashBody">
 
+                    <!-- Pannello laterale (solo cruscotti a quadrante unico) -->
+                    <div class="dash-side">
+                        <span class="dash-label">Modalità</span>
+                        <strong class="dash-mode" id="dashMode"></strong>
+                        <span class="dash-model" id="dashModel"></span>
+                        <span class="dash-engine" id="dashEngine"></span>
+                    </div>
+
                     <div class="gauge" id="speedGauge">
                         <svg viewBox="0 0 200 200" aria-hidden="true"></svg>
                         <div class="gauge-readout">
@@ -362,8 +370,9 @@
                     <div class="gauge" id="tachGauge">
                         <svg viewBox="0 0 200 200" aria-hidden="true"></svg>
                         <div class="gauge-readout">
+                            <em class="gauge-gear" id="tachGear">N</em>
                             <strong id="tachValue">0</strong>
-                            <span>giri/min</span>
+                            <span id="tachUnit">giri/min</span>
                         </div>
                     </div>
 
