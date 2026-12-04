@@ -90,6 +90,21 @@ function profileFor(build) {
         /* Rombo sotto la frequenza di scoppio: forte sui V6, quasi assente sui V12 */
         sub: cyl >= 12 ? 0.12 : cyl >= 10 ? 0.16 : 0.55,
 
+        /* Corpo: ordini bassi di rotazione (giri/60 e multipli), cioè squilibri
+           fra i cilindri. Poco: come toni puri rifarebbe lo spettro "a pettine",
+           i bassi veri li dà soprattutto il rombo (rumore che pulsa a ogni ciclo) */
+        body: cyl >= 12 ? 0.074 : cyl >= 10 ? 0.063 : 0.053,
+
+        /* Rombo: rumore grave modulato dal ciclo motore. Riempie i vuoti fra
+           le armoniche come nelle registrazioni reali, dove lo spettro è continuo */
+        rumble: 1.2,
+
+        /* Ordini del ciclo (multipli di giri/120): ogni cilindro scoppia un po'
+           diverso dagli altri, così compare energia fra un'armonica e l'altra.
+           Ampiezze pseudo-casuali ma fisse per architettura */
+        orders: Array.from({ length: cyl }, (_, i) =>
+            (0.35 + 0.65 * Math.abs(Math.sin((i + 1) * 12.9898 + cyl * 78.233))) / (1 + i * 0.12)),
+
         /* Irregolarità fra un ciclo e l'altro (cilindri mai identici):
            si sente come "borbottio" al minimo, più marcata con pochi cilindri */
         lumpy: cyl >= 12 ? 0.12 : cyl >= 10 ? 0.25 : 0.38,
@@ -107,9 +122,9 @@ function profileFor(build) {
            che crescono con giri e gas): 0 = assente */
         scream: v10na ? 0.32 : 0,
 
-        /* Raschio: rumore modulato da ogni scoppio, la "grana" metallica
-           dello scarico a gas aperto: 0 = assente */
-        rasp: v10na ? 0.2 : 0,
+        /* Raschio: rumore di combustione modulato da ogni scoppio, la "grana"
+           dello scarico a gas aperto. Su tutti i motori, più forte sul V10 */
+        rasp: v10na ? 0.3 : turbo ? 0.24 : 0.33,
 
         /* Prontezza: gli aspirati salgono e scendono di giri più in fretta
            (l'LFA va dal minimo al limitatore in circa 0,6 s) */
@@ -498,10 +513,20 @@ export function createEngineSound(build, soundDir) {
 
         /* Catena del motore: armoniche + rombo + respiro -> saturazione -> filtro */
 
+        /* Attenuazione dinamica della "presenza" (1-2 kHz): ad alti giri e gas
+           aperto tutte le armoniche finiscono lì, è la zona più fastidiosa */
+
+        const tame = ctx.createBiquadFilter();
+        tame.type = "peaking";
+        tame.frequency.value = 1500;
+        tame.Q.value = 0.6;
+        tame.gain.value = 0;
+        tame.connect(tail);
+
         const lowpass = ctx.createBiquadFilter();
         lowpass.type = "lowpass";
         lowpass.Q.value = 0.8;
-        lowpass.connect(tail);
+        lowpass.connect(tame);
 
         const shaper = ctx.createWaveShaper();
         shaper.curve = shaperCurve(2.4);
@@ -521,7 +546,7 @@ export function createEngineSound(build, soundDir) {
            aggiunge le bande laterali che rendono il suono "vivo" */
 
         const cycle = ctx.createOscillator();
-        cycle.setPeriodicWave(periodicWave(ctx, [1, 0.5, 0.25]));
+        cycle.setPeriodicWave(periodicWave(ctx, P.orders));
         const cycleDepth = ctx.createGain();
         cycleDepth.gain.value = 0;
         cycle.connect(cycleDepth);
@@ -532,6 +557,32 @@ export function createEngineSound(build, soundDir) {
         const subGain = ctx.createGain();
         sub.connect(subGain);
         subGain.connect(drive);
+
+        const body = ctx.createOscillator();
+        body.setPeriodicWave(periodicWave(ctx, [1, 0.8, 0.55, 0.35, 0.2]));
+        const bodyGain = ctx.createGain();
+        bodyGain.gain.value = 0;
+        body.connect(bodyGain);
+        bodyGain.connect(drive);
+
+        /* Rombo: rumore grave la cui ampiezza segue il ciclo (stesso modulatore
+           delle irregolarità): inviluppo = livello x (1 + 0,8 x ciclo) */
+
+        const rumble = ctx.createBufferSource();
+        rumble.buffer = noise;
+        rumble.loop = true;
+        const rumbleFilter = ctx.createBiquadFilter();
+        rumbleFilter.type = "lowpass";
+        rumbleFilter.Q.value = 0.5;
+        const rumbleGain = ctx.createGain();
+        rumbleGain.gain.value = 0;
+        const rumbleDepth = ctx.createGain();
+        rumbleDepth.gain.value = 0;
+        rumble.connect(rumbleFilter);
+        rumbleFilter.connect(rumbleGain);
+        rumbleGain.connect(drive);
+        cycle.connect(rumbleDepth);
+        rumbleDepth.connect(rumbleGain.gain);
 
         const breath = ctx.createBufferSource();
         breath.buffer = noise;
@@ -572,7 +623,7 @@ export function createEngineSound(build, soundDir) {
         starterFilter.connect(starterGain);
         starterGain.connect(master);
 
-        const sources = [main, cycle, sub, breath, whistle, whine, starter];
+        const sources = [main, cycle, sub, body, rumble, breath, whistle, whine, starter];
 
         sources.forEach((s) => s.start(now));
 
@@ -606,7 +657,7 @@ export function createEngineSound(build, soundDir) {
             rasp.loop = true;
             extra.raspFilter = ctx.createBiquadFilter();
             extra.raspFilter.type = "bandpass";
-            extra.raspFilter.Q.value = 0.8;
+            extra.raspFilter.Q.value = 0.5;     /* banda larga: riempie lo spettro */
             extra.raspGain = ctx.createGain();
             extra.raspGain.gain.value = 0;
             rasp.connect(extra.raspFilter);
@@ -632,8 +683,9 @@ export function createEngineSound(build, soundDir) {
             mode: "synth",
             ...wind,
             ...extra,
-            noise, master, lowpass, drive,
-            main, mainGain, cycle, cycleDepth, sub, subGain,
+            noise, master, lowpass, tame, drive,
+            main, mainGain, cycle, cycleDepth, sub, subGain, body, bodyGain,
+            rumbleFilter, rumbleGain, rumbleDepth,
             breathFilter, breathGain,
             whistle, whistleGain, whine, whineGain,
             starterGain,
@@ -839,22 +891,41 @@ export function createEngineSound(build, soundDir) {
         const heard = rpm * (1 + jitter);
         const fire = (heard / 60) * (P.cyl / 2);
         const ratio = rpm / P.redline;
-        const mainLevel = (0.32 + load * 0.25) * (1 + (Math.random() - 0.5) * 0.06);
+        /* Ad alti giri il tono principale cede un po' di spazio a rombo e corpo */
+        const mainLevel = (0.32 + load * 0.25) * (1 - ratio * 0.2) * (1 + (Math.random() - 0.5) * 0.06);
 
         nodes.main.frequency.setTargetAtTime(fire, t, k);
         nodes.sub.frequency.setTargetAtTime(fire / 2, t, k);
         nodes.mainGain.gain.setTargetAtTime(mainLevel, t, k);
-        nodes.subGain.gain.setTargetAtTime(P.sub * (0.3 + load * 0.35), t, k);
+        nodes.subGain.gain.setTargetAtTime(P.sub * (0.3 + load * 0.35) + load * ratio * 0.15, t, k);
 
-        /* Ciclo completo = 2 giri; l'irregolarità si attenua ad alti giri */
+        /* Corpo: ordine 1 di rotazione (giri/60), cresce con giri e gas */
+
+        nodes.body.frequency.setTargetAtTime(heard / 60, t, k);
+        nodes.bodyGain.gain.setTargetAtTime(P.body * (0.25 + load * 0.75) * (0.35 + ratio * 0.65), t, k);
+
+        /* Rombo: filtro che segue la frequenza di scoppio, più forte con gas e giri */
+
+        const rumbleLevel = P.rumble * (0.3 + load * 0.7) * (0.4 + ratio * 0.6);
+
+        nodes.rumbleFilter.frequency.setTargetAtTime(clamp(fire * 2, 150, 1400), t, k);
+        nodes.rumbleGain.gain.setTargetAtTime(rumbleLevel, t, k);
+        nodes.rumbleDepth.gain.setTargetAtTime(rumbleLevel * 0.8, t, k);
+
+        /* Ciclo completo = 2 giri: l'irregolarità cresce col gas
+           e si attenua solo un po' ad alti giri */
 
         nodes.cycle.frequency.setTargetAtTime(heard / 120, t, k);
-        nodes.cycleDepth.gain.setTargetAtTime(mainLevel * P.lumpy * (1 - ratio * 0.7), t, k);
+        nodes.cycleDepth.gain.setTargetAtTime(mainLevel * Math.min(P.lumpy + load * 0.45, 0.8) * (1 - ratio * 0.3), t, k);
 
-        nodes.breathFilter.frequency.setTargetAtTime(Math.max(fire * 2.5, 120), t, k);
+        /* Aspirazione: il fruscio non sale oltre 1,6 kHz, se no diventa un sibilo */
+
+        nodes.breathFilter.frequency.setTargetAtTime(clamp(fire * 2.5, 120, 1600), t, k);
         nodes.breathGain.gain.setTargetAtTime(0.05 + load * ratio * P.intake, t, k);
 
-        nodes.drive.gain.setTargetAtTime((0.55 + load * 1.3) * P.drive, t, k);
+        /* Saturazione un po' più leggera ad alti giri: meno armoniche stridule */
+
+        nodes.drive.gain.setTargetAtTime((0.55 + load * 1.3 * (1 - ratio * 0.3)) * P.drive, t, k);
 
         /* Urlo: quasi assente al minimo, domina vicino al limitatore a gas aperto */
 
@@ -863,23 +934,31 @@ export function createEngineSound(build, soundDir) {
             nodes.screamGain.gain.setTargetAtTime(P.scream * (0.15 + load * 0.85) * ratio * ratio, t, k);
         }
 
-        /* Raschio: impulsi alla frequenza di scoppio, rumore centrato sulla 4ª armonica */
+        /* Raschio: impulsi alla frequenza di scoppio, rumore centrato sulla 3ª armonica
+           (sui turbo non oltre 2,5 kHz: la turbina attutisce lo scarico) */
 
         if (nodes.raspGain) {
             const raspLevel = P.rasp * (0.25 + load * 0.75) * (0.3 + ratio * 0.7);
 
             nodes.pulse.frequency.setTargetAtTime(fire, t, k);
-            nodes.raspFilter.frequency.setTargetAtTime(clamp(fire * 4, 900, 5000), t, k);
+            nodes.raspFilter.frequency.setTargetAtTime(clamp(fire * 3, 600, P.turbo ? 2500 : 5000), t, k);
             nodes.raspGain.gain.setTargetAtTime(raspLevel, t, k);
             nodes.pulseDepth.gain.setTargetAtTime(raspLevel, t, k);
         }
 
-        const cutoff = 450 + (rpm * 0.35 + load * 2600) * P.bright;
+        nodes.tame.gain.setTargetAtTime(-10 * (0.4 + load * 0.6) * ratio * ratio, t, 0.05);
 
-        nodes.lowpass.frequency.setTargetAtTime(Math.min(cutoff, P.turbo ? 6500 : 12000), t, k);
+        /* Filtro dello scarico: dipende poco dai giri (le risonanze di un tubo
+           non si spostano col regime), così ad alti giri non si apre fino a 6 kHz */
 
-        nodes.whistle.frequency.setTargetAtTime(1800 + boost * 5200, t, k);
-        nodes.whistleGain.gain.setTargetAtTime(boost * 0.03, t, 0.05);
+        const cutoff = 450 + (300 + load * 2600 + rpm * 0.15) * P.bright;
+
+        nodes.lowpass.frequency.setTargetAtTime(Math.min(cutoff, P.turbo ? 3200 : 5000), t, k);
+
+        /* Fischio turbo: fino a ~5 kHz, un seno puro più in alto ferisce le orecchie */
+
+        nodes.whistle.frequency.setTargetAtTime(1500 + boost * 3300, t, k);
+        nodes.whistleGain.gain.setTargetAtTime(boost * 0.022, t, 0.05);
 
         if (P.hybrid) {
             nodes.whine.frequency.setTargetAtTime(300 + rpm * 0.45, t, k);
